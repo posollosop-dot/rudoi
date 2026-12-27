@@ -11,6 +11,15 @@
     chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.4c-1.5 0-3-.4-4.2-1.1L3 20l1.3-5.1A8.4 8.4 0 1 1 21 11.5z"/></svg>',
     clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
     arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    medal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="14.5" r="4.8"/><path d="M9 11 6 3.5h3.6L12 8l2.4-4.5H18L15 11"/><path d="M12 12.2l.9 1.8 2 .3-1.45 1.4.35 2L12 16.8l-1.8.9.35-2L9.1 14.3l2-.3.9-1.8z" fill="currentColor" stroke="none"/></svg>',
+    target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.8"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>',
+    bolt: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.2 2L4.6 13.4h6L9.2 22l8.7-11.4h-6.1L13.2 2z"/></svg>',
+    shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 2.8V11c0 4.8-3 8.2-7 10-4-1.8-7-5.2-7-10V5.8L12 3z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/></svg>',
+    move: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3L9.5 5.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5"/></svg>',
+    users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 20c.8-3.6 2.9-5.4 5.5-5.4s4.7 1.8 5.5 5.4"/><circle cx="17.2" cy="9.5" r="2.5"/><path d="M16.6 14.8c1.9.4 3.2 2 3.9 4.7"/></svg>',
+    layers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 4.8-9 4.8-9-4.8L12 3z"/><path d="M3.6 12.4L12 16.8l8.4-4.4M3.6 16.6L12 21l8.4-4.4"/></svg>',
+    flag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4.5h12.5l-2.6 3.8 2.6 3.8H5"/></svg>',
+    metro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="13" rx="3"/><path d="M5 11h14M8.5 16L6.8 21M15.5 16l1.7 5"/><circle cx="9" cy="13.6" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="13.6" r="1.1" fill="currentColor" stroke="none"/></svg>',
   };
   RR.ICON = ICON;
 
@@ -81,6 +90,21 @@
         ? contacts.map(c => '<a class="contact-row" ' + (c.href ? 'href="' + RR.esc(c.href) + '" target="_blank" rel="noopener"' : '') + '><span class="ci">' + c.ic + '</span><span><b>' + RR.esc(c.t) + '</b><span>' + RR.esc(c.v) + '</span></span></a>').join('')
         : '<div class="card muted">Контакты скоро появятся. Оставьте заявку на тренировку — тренер свяжется с вами сам.</div>';
 
+      const achItems = (s.coachAchievements || '').split('\n').map(x => x.trim()).filter(Boolean);
+      const achHtml = achItems.length
+        ? '<div class="ach-title">Регалии и квалификация</div><div class="ach-grid">' + achItems.map(a => '<div class="ach-item"><span class="ach-ic">' + ICON.medal + '</span><span>' + RR.esc(a) + '</span></div>').join('') + '</div>'
+        : '';
+      const mapHref = 'https://yandex.ru/maps/?text=' + encodeURIComponent(s.mapQuery || s.address || 'Санкт-Петербург, Дальневосточный проспект 30 к3');
+      const PHIL = [
+        { ic: 'target', t: 'Техническая подготовка', d: 'Стойка, перемещения, удары и защиты — база, на которой строится всё остальное.' },
+        { ic: 'bolt', t: 'Физическая подготовка', d: 'Сила, скорость и выносливость под уровень группы.' },
+        { ic: 'shield', t: 'Дисциплина', d: 'Режим, регулярность и уважение к партнёру на тренировке.' },
+        { ic: 'move', t: 'Координация', d: 'Чувство дистанции, баланс и контроль собственного тела.' },
+        { ic: 'users', t: 'Работа в парах', d: 'Отработка заданий с партнёром под контролем тренера.' },
+        { ic: 'layers', t: 'Постепенность', d: 'Техника осваивается от простого к сложному, нагрузка растёт шаг за шагом.' },
+        { ic: 'flag', t: 'Подготовка к соревнованиям', d: 'Отдельный трек для спортсменов, которые готовы выходить на старт.' },
+      ];
+
       const groupChips = '<button type="button" class="tab' + (!this.filterGroup ? ' active' : '') + '" data-tfilter="">Все группы</button>' +
         groups.map(g => '<button type="button" class="tab' + (this.filterGroup === g.id ? ' active' : '') + '" data-tfilter="' + RR.esc(g.id) + '">' + RR.esc(g.name) + '</button>').join('');
 
@@ -92,6 +116,7 @@
             '<button type="button" data-goto="dirs">Направления</button>' +
             '<button type="button" data-goto="trainings">Тренировки</button>' +
             '<button type="button" data-goto="coach">Тренер</button>' +
+            '<button type="button" data-goto="venue">Зал</button>' +
             '<button type="button" data-goto="contacts">Контакты</button>' +
           '</nav>' +
           '<button type="button" class="cab-btn' + (user ? ' logged' : '') + '" data-act="open-cabinet">' + ICON.user + '<span>' + (user ? 'Мой кабинет' : 'Кабинет участника') + '</span></button></header>' +
@@ -104,7 +129,7 @@
             '<h1 class="hero-title"><span class="thin">Секция</span>' + RR.esc(s.heroTitle || 'РУКОПАШНЫЙ БОЙ') + '</h1>' +
             '<p class="hero-sub">' + RR.esc(s.heroSubtitle || '') + '</p>' +
             '<div class="hero-cta">' +
-              '<button type="button" class="btn btn-primary" data-act="book">Записаться на тренировку</button>' +
+              '<button type="button" class="btn btn-primary" data-act="book">ЗАПИСАТЬСЯ НА ТРЕНИРОВКУ</button>' +
               '<button type="button" class="btn btn-ghost" data-goto="about">О секции</button>' +
             '</div>' +
             '<div class="hero-next" id="hero-next"></div>' +
@@ -117,6 +142,7 @@
           '<button type="button" class="chip" data-goto="dirs">Направления</button>' +
           '<button type="button" class="chip" data-goto="trainings">Тренировки</button>' +
           '<button type="button" class="chip" data-goto="coach">Тренер</button>' +
+          '<button type="button" class="chip" data-goto="venue">Зал</button>' +
           '<button type="button" class="chip" data-goto="contacts">Контакты</button>' +
         '</nav>' +
 
@@ -139,14 +165,33 @@
         '</section>' +
 
         '<section class="section" id="coach"><div class="sec-head"><h2 class="sec-title">Тренер</h2></div>' +
-          '<div class="coach-card"><div class="coach-photo"><img src="' + RR.esc(s.coachPhoto || '/assets/trainer.jpg') + '" alt="Роман Рудой" loading="lazy" onerror="this.src=\'/assets/train2.jpg\'"></div>' +
+          '<div class="coach-card"><div class="coach-photo"><img src="' + RR.esc(s.coachPhoto || '/assets/trainer.jpg') + '" alt="Роман Рудой — тренер по смешанным единоборствам" loading="lazy" onerror="this.src=\'/assets/train2.jpg\'"></div>' +
           '<div class="coach-body"><div class="coach-name">' + RR.esc(s.coachName || 'Роман Рудой') + '</div>' +
           '<div class="coach-role">' + RR.esc(s.coachRole || '') + '</div>' +
           (s.coachBio ? '<p>' + RR.esc(s.coachBio) + '</p>' : '') +
-          (s.coachExp ? '<div class="coach-ach"><b>Опыт:</b> ' + RR.esc(s.coachExp) + '</div>' : '') +
-          (s.coachAchievements ? '<div class="coach-ach"><b>Достижения и квалификация:</b><br>' + RR.esc(s.coachAchievements).replace(/\n/g, '<br>') + '</div>' : '') +
-          '<p class="muted small" style="margin-top:14px">Принципы секции: дисциплина, регулярность и контроль техники на каждой тренировке.</p>' +
-          '<button type="button" class="btn btn-primary btn-block mt16" data-act="book">Записаться к тренеру</button></div></div></section>' +
+          (s.coachExp ? '<div class="coach-exp-chip">' + ICON.clock + '<span>' + RR.esc(s.coachExp) + '</span></div>' : '') +
+          achHtml +
+          '<button type="button" class="btn btn-primary btn-block mt16" data-act="book">Записаться на тренировку</button></div></div>' +
+          '<div class="phil"><div class="ach-title" style="margin-top:0">Философия тренировок</div><div class="phil-grid">' +
+            PHIL.map(p => '<div class="phil-item"><span class="ach-ic">' + ICON[p.ic] + '</span><div><b>' + RR.esc(p.t) + '</b><span>' + RR.esc(p.d) + '</span></div></div>').join('') +
+          '</div></div></section>' +
+
+        '<section class="section" id="venue"><div class="sec-head"><h2 class="sec-title">Место тренировок</h2><p class="sec-sub">Зал центра единоборств Fight-zone.pro, где проходят тренировки Романа Рудого.</p></div>' +
+          '<div class="venue-card"><div class="venue-photos">' +
+            '<img src="/assets/venue_ring.jpg" alt="Зал ударной техники с боксёрским рингом" loading="lazy">' +
+            '<img src="/assets/venue_octagon.jpg" alt="Октагон для ММА" loading="lazy">' +
+          '</div><div class="venue-body">' +
+            '<div class="venue-name">Fight-zone.pro</div>' +
+            '<ul class="venue-facts">' +
+              '<li>' + ICON.pin + '<span><b>Адрес:</b> ' + RR.esc(s.address || 'Санкт-Петербург, Дальневосточный проспект, 30 к3, 2 этаж') + '</span></li>' +
+              '<li>' + ICON.clock + '<span><b>Часы работы клуба:</b> Пн–Сб 08:30–22:00, воскресенье — выходной</span></li>' +
+              '<li>' + ICON.metro + '<span><b>Метро:</b> «Улица Дыбенко» — 1,5 км, две остановки трамвая</span></li>' +
+              '<li>' + ICON.shield + '<span><b>В зале:</b> боксёрский ринг, октагон для ММА, зал борьбы с татами, зона мешков</span></li>' +
+              '<li>' + ICON.check + '<span><b>Экипировка:</b> шлемы, перчатки и защита ног доступны в аренду на ресепшен</span></li>' +
+            '</ul>' +
+            '<p class="muted small" style="margin-top:14px">Направления выше — персональные программы Романа Рудого. В центре Fight-zone.pro также занимаются другими видами единоборств: это программы клуба, а не секции тренера.</p>' +
+            '<a class="btn btn-ghost mt16" href="' + RR.esc(mapHref) + '" target="_blank" rel="noopener">Открыть на Яндекс.Картах</a>' +
+          '</div></div></section>' +
 
         '<section class="section" id="contacts"><div class="sec-head"><h2 class="sec-title">Контакты</h2></div>' +
           '<div class="contact-list">' + contactHtml + '</div>' +
