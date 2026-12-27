@@ -363,19 +363,21 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns
   .sec-head{margin-bottom:24px}
 
   /* hero: full-width platform composition */
-  .hero{min-height:640px}
-  .hero-img{position:absolute;inset:0;height:100%;min-height:0}
-  .hero-content{left:0;right:0;max-width:1320px;margin:0 auto;padding:0 26px 46px}
-  .hero-title{font-size:84px}
+  .hero{min-height:660px;background:#0a0b0f}
+  .hero-img{position:absolute;top:0;right:0;bottom:0;left:auto;width:56%;height:100%;min-height:0;object-position:63% 14%;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 17%);mask-image:linear-gradient(90deg,transparent 0,#000 17%)}
+  .hero-shade{background:linear-gradient(90deg,var(--bg) 0%,rgba(11,12,16,.78) 34%,rgba(11,12,16,.18) 62%,rgba(11,12,16,0) 84%),linear-gradient(0deg,var(--bg) 0%,rgba(11,12,16,0) 30%),linear-gradient(180deg,rgba(11,12,16,.35) 0%,rgba(11,12,16,0) 22%)}
+  .hero-content{left:0;right:0;max-width:1320px;margin:0 auto;padding:0 26px 44px}
+  .hero-title{font-size:71px;max-width:640px}
   .hero-sub{font-size:18px;max-width:520px}
   .hero-cta{max-width:520px}
-  .hero-next{display:flex;gap:12px;margin-top:26px;max-width:900px}
+  .hero-next{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:28px}
   .hn-item{flex:1;display:flex;align-items:center;gap:12px;background:rgba(10,11,14,.72);border:1px solid rgba(255,255,255,.16);border-radius:15px;padding:12px 15px;text-align:left;backdrop-filter:blur(8px);transition:border-color .15s}
   .hn-item:hover{border-color:rgba(255,255,255,.35)}
   .hn-item .hn-t{font-weight:800;font-size:14.5px;line-height:1.25}
   .hn-item .hn-s{font-size:12.5px;color:#c8cdd6}
   .fight-card{max-width:1320px;margin:-34px auto 0;padding:20px 24px 10px}
-  .fight-svg{height:330px}
+  .fight-svg{height:420px}
+  .fight-card{max-width:1140px;margin-left:auto;margin-right:auto}
   .fight-card.flat{margin:0}
 
   /* about: two-column editorial grid */
@@ -392,8 +394,8 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns
   .dir-name{font-size:19px}
 
   /* trainings: two columns of day groups */
-  #site-trainings{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start}
-  #site-trainings .day-head{grid-column:1/-1}
+  #site-trainings{display:block;columns:2;column-gap:30px}
+  .day-group{break-inside:avoid;margin-bottom:6px}
 
   /* coach side-by-side */
   .coach-card{display:grid;grid-template-columns:440px 1fr}
@@ -471,8 +473,8 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns
 
 @media(min-width:1280px){
   .dir-grid{grid-template-columns:repeat(4,1fr)}
-  .hero-title{font-size:96px}
-  .fight-svg{height:380px}
+  .hero-title{font-size:81px}
+  .fight-svg{height:460px}
 }
 @media(min-width:1440px){
   .section{max-width:1380px}

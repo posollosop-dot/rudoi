@@ -121,7 +121,7 @@
         '</nav>' +
 
         '<section class="section" id="about"><div class="sec-head"><h2 class="sec-title">О секции</h2></div>' +
-          '<div class="about-photo"><img src="/assets/train1.jpg" alt="Зал секции" loading="lazy"></div>' +
+          '<div class="about-photo"><img src="/assets/about.jpg" alt="Спарринг в ринге" loading="lazy"></div>' +
           '<div class="about-text">' + aboutParas + '</div>' +
           '<div class="stat-row">' +
             '<div class="stat"><b>' + (s.directions || []).length + '</b><span>направлений</span></div>' +
@@ -214,7 +214,8 @@
       box.innerHTML = Object.keys(byDay).sort().map(date => {
         const rows = byDay[date].map(t => trainingRow(t)).join('');
         const when = date === t0 ? 'Сегодня' : (date === RR.addDays(t0, 1) ? 'Завтра' : RR.fmtDateFull(date));
-        return '<div class="day-head"><span class="dh-d">' + RR.esc(when) + '</span><span class="dh-w">' + RR.esc(RR.fmtDate(date)) + '</span></div>' + rows;
+        const rel = (date === t0 || date === RR.addDays(t0, 1));
+        return '<div class="day-group"><div class="day-head"><span class="dh-d">' + RR.esc(when) + '</span>' + (rel ? '<span class="dh-w">' + RR.esc(RR.fmtDate(date)) + '</span>' : '') + '</div>' + rows + '</div>';
       }).join('');
     },
 
