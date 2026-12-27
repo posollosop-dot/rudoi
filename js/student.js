@@ -109,14 +109,19 @@
       }
       body.innerHTML =
         '<div style="font-size:15px;color:var(--muted)">Здравствуйте, <b style="color:var(--text)">' + RR.esc((u.name || '').split(' ')[0]) + '</b>!</div>' +
-        '<div class="mt12">' + nextHtml + '</div>' +
-        '<div class="h3">Посещаемость</div>' +
-        '<div class="stat-tri">' +
-          '<div class="stat"><b>' + stats.attended + '</b><span>был(а)</span></div>' +
-          '<div class="stat"><b>' + stats.absent + '</b><span>пропуски</span></div>' +
-          '<div class="stat"><b>' + stats.excused + '</b><span>уважит.</span></div>' +
-        '</div>' + payHtml +
-        '<div class="mt24 center"><button type="button" class="btn btn-dark btn-block" data-sact="tab" data-tab="announcements">Объявления тренера</button></div>';
+        '<div class="cab-cols mt12">' +
+          '<div>' + nextHtml +
+            '<div class="h3">Посещаемость</div>' +
+            '<div class="stat-tri">' +
+              '<div class="stat"><b>' + stats.attended + '</b><span>был(а)</span></div>' +
+              '<div class="stat"><b>' + stats.absent + '</b><span>пропуски</span></div>' +
+              '<div class="stat"><b>' + stats.excused + '</b><span>уважит.</span></div>' +
+            '</div>' +
+          '</div>' +
+          '<div>' + payHtml +
+            '<div class="mt24 center"><button type="button" class="btn btn-dark btn-block" data-sact="tab" data-tab="announcements">Объявления тренера</button></div>' +
+          '</div>' +
+        '</div>';
       RR.initFighters(body);
     },
 

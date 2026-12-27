@@ -332,3 +332,149 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns
   *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
   html{scroll-behavior:auto}
 }
+
+/* ============================================================
+   TABLET + DESKTOP COMPOSITION (the app, not a stretched page)
+   ============================================================ */
+.dcol{display:none}
+.topnav{display:none}
+.hero-next{display:none}
+
+@media(min-width:700px){
+  .app{width:100%}
+  .dir-grid{grid-template-columns:repeat(3,1fr)}
+  .dir-card{aspect-ratio:4/3.6}
+  .hero-title{font-size:64px}
+  .about-photo img{height:300px}
+  .coach-photo img{height:400px}
+}
+
+@media(min-width:1024px){
+  .app{box-shadow:none}
+  .topbar{padding:12px 26px}
+  .brand-name{font-size:16px}
+  .topnav{display:flex;align-items:center;gap:2px;margin:0 18px}
+  .topnav button{padding:10px 14px;border-radius:11px;color:var(--muted);font-weight:600;font-size:14.5px;transition:all .15s;white-space:nowrap}
+  .topnav button:hover{background:var(--panel2);color:var(--text)}
+  .topnav button.active{background:var(--accent-dim);color:#ffb3b8}
+  .chipnav{display:none}
+  .section{max-width:1320px;margin:0 auto;padding:52px 26px 8px;scroll-margin-top:92px}
+  .sec-title{font-size:27px}
+  .sec-head{margin-bottom:24px}
+
+  /* hero: full-width platform composition */
+  .hero{min-height:640px}
+  .hero-img{position:absolute;inset:0;height:100%;min-height:0}
+  .hero-content{left:0;right:0;max-width:1320px;margin:0 auto;padding:0 26px 46px}
+  .hero-title{font-size:84px}
+  .hero-sub{font-size:18px;max-width:520px}
+  .hero-cta{max-width:520px}
+  .hero-next{display:flex;gap:12px;margin-top:26px;max-width:900px}
+  .hn-item{flex:1;display:flex;align-items:center;gap:12px;background:rgba(10,11,14,.72);border:1px solid rgba(255,255,255,.16);border-radius:15px;padding:12px 15px;text-align:left;backdrop-filter:blur(8px);transition:border-color .15s}
+  .hn-item:hover{border-color:rgba(255,255,255,.35)}
+  .hn-item .hn-t{font-weight:800;font-size:14.5px;line-height:1.25}
+  .hn-item .hn-s{font-size:12.5px;color:#c8cdd6}
+  .fight-card{max-width:1320px;margin:-34px auto 0;padding:20px 24px 10px}
+  .fight-svg{height:330px}
+  .fight-card.flat{margin:0}
+
+  /* about: two-column editorial grid */
+  #about{display:grid;grid-template-columns:1.05fr 1fr;gap:6px 34px;grid-template-areas:"head head" "photo text" "photo stats"}
+  #about .sec-head{grid-area:head}
+  #about .about-photo{grid-area:photo;margin:0}
+  #about .about-photo img{height:100%;min-height:340px}
+  #about .about-text{grid-area:text}
+  #about .stat-row{grid-area:stats;align-self:start}
+
+  /* directions */
+  .dir-grid{grid-template-columns:repeat(3,1fr);gap:16px}
+  .dir-card{aspect-ratio:4/3.1}
+  .dir-name{font-size:19px}
+
+  /* trainings: two columns of day groups */
+  #site-trainings{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start}
+  #site-trainings .day-head{grid-column:1/-1}
+
+  /* coach side-by-side */
+  .coach-card{display:grid;grid-template-columns:440px 1fr}
+  .coach-photo img{height:100%;min-height:460px}
+  .coach-body{padding:34px}
+  .coach-name{font-size:30px}
+
+  /* contacts two columns */
+  #contacts{display:grid;grid-template-columns:1fr 1fr;gap:8px 26px;grid-template-areas:"head head" "list gal"}
+  #contacts .sec-head{grid-area:head}
+  #contacts .contact-list{grid-area:list}
+  #contacts .gal-row{grid-area:gal;margin:0;grid-template-rows:1fr 1fr;height:100%}
+  #contacts .gal-row img{height:100%;min-height:150px}
+
+  /* ---------- cabinets: sidebar workspace layout ---------- */
+  #view-student:not(.hide),#view-admin:not(.hide){
+    display:grid;min-height:100dvh;
+    grid-template-columns:268px 1fr;grid-template-rows:auto 1fr;
+    grid-template-areas:"side top" "side main";
+  }
+  .bottomnav{
+    grid-area:side;position:sticky;top:0;left:auto;transform:none;width:auto;height:100dvh;
+    flex-direction:column;align-items:stretch;justify-content:flex-start;
+    padding:20px 14px;background:#0d0e12;border-top:none;border-right:1px solid var(--line);gap:4px;
+  }
+  .bottomnav::before{
+    content:"РУДОЙ";display:block;font-weight:900;letter-spacing:.24em;font-size:15px;
+    padding:4px 12px 2px;color:var(--text);
+  }
+  .bottomnav::after{
+    content:"секция единоборств";display:block;font-size:10.5px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--muted2);padding:0 12px 18px;border-bottom:1px solid var(--line);margin-bottom:14px;
+  }
+  .bn-item{
+    flex:none;flex-direction:row;justify-content:flex-start;gap:13px;padding:13px 14px;
+    border-radius:13px;font-size:14.5px;color:var(--muted);
+  }
+  .bn-item svg{width:21px;height:21px}
+  .bn-item.active{background:var(--accent-dim);color:#ffb3b8}
+  .bn-badge{top:8px;right:12px}
+  .cab-head{
+    grid-area:top;padding:14px 30px;background:#0d0e12;border-bottom:1px solid var(--line);
+    position:sticky;top:0;z-index:30;
+  }
+  .cab-body{grid-area:main;padding:28px 30px 48px;max-width:none;background:var(--bg)}
+  .cab-cols{display:grid;grid-template-columns:1.5fr 1fr;gap:22px;align-items:start}
+  .dcol{display:block}
+  .dash-grid{grid-template-columns:repeat(4,1fr)}
+  .dash-card .dc-n{font-size:32px}
+
+  /* owner tables: wide rows with real columns */
+  #adm-bk-list .list-card,#adm-stu-list .list-card{
+    display:grid;grid-template-columns:54px 1.35fr 1fr 1fr auto;gap:16px;align-items:center;padding:14px 18px;
+  }
+  #adm-bk-list .dcol,#adm-stu-list .dcol{font-size:13.5px;color:var(--muted)}
+  #adm-bk-list .d-create,#adm-stu-list .d-att{white-space:nowrap}
+
+  /* owner schedule: week calendar grid */
+  #adm-sched-list{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;align-items:start}
+  .sched-day{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;min-height:120px;min-width:0}
+  .sched-day .tinfo{min-width:0}
+  .sched-day .day-head{margin:2px 2px 10px}
+  .sched-day .list-card{padding:10px 11px;gap:9px}
+  .sched-day .tdate{width:40px;padding:5px 0 4px}
+  .sched-day .tdate-d{font-size:16px}
+  .sched-day .tt{font-size:13px}
+  .sched-day .ts{font-size:11.5px}
+  .sched-day .pill{display:none}
+  .sched-empty{font-size:12px;color:var(--muted2);padding:6px 2px}
+
+  /* modals: proper desktop dialogs */
+  .mpanel{width:580px}
+  .mp-body{padding:22px 26px 28px}
+}
+
+@media(min-width:1280px){
+  .dir-grid{grid-template-columns:repeat(4,1fr)}
+  .hero-title{font-size:96px}
+  .fight-svg{height:380px}
+}
+@media(min-width:1440px){
+  .section{max-width:1380px}
+  .hero-content,.fight-card{max-width:1380px}
+}

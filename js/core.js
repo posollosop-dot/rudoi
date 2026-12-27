@@ -108,6 +108,7 @@ RR.Modal = {
     requestAnimationFrame(() => { back.style.opacity = '1'; });
     const panel = document.createElement('div');
     panel.className = 'mpanel';
+    if (opts.width && window.innerWidth >= 720) panel.style.width = opts.width + 'px';
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-modal', 'true');
     const hasBack = this.stack.length > 0 || opts.backable;

@@ -166,7 +166,10 @@
           return '<button type="button" class="list-card" data-aact="open-booking" data-id="' + RR.esc(b.id) + '">' +
             '<span class="avatar ' + RR.avatarColor(b.name) + '">' + RR.esc(RR.initials(b.name)) + '</span>' +
             '<span class="tinfo"><span class="tt" style="display:block">' + RR.esc(b.name) + '</span>' +
-            '<span class="ts">' + RR.esc(tr) + ' · ' + RR.esc(RR.fmtDateTime(b.createdAt)) + '</span></span>' + RR.statusPill(b.status) + '</button>';
+            '<span class="ts">' + RR.esc(tr) + '</span></span>' +
+            '<span class="dcol">' + RR.esc(b.phone || '') + '</span>' +
+            '<span class="dcol d-create">' + RR.esc(RR.fmtDateTime(b.createdAt)) + '</span>' +
+            RR.statusPill(b.status) + '</button>';
         }).join('');
       } catch (e) {
         box.innerHTML = '<div class="card muted">Не удалось загрузить заявки.</div>';
@@ -184,7 +187,7 @@
       const age = RR._ageFrom(b.birthDate);
       const kv = (k, v) => v ? '<div class="kv"><span class="k">' + RR.esc(k) + '</span><span class="v">' + RR.esc(v) + '</span></div>' : '';
       const entry = RR.Modal.open({
-        title: 'Заявка ученика',
+        title: 'Заявка ученика', width: 660,
         content:
           '<div id="bk-detail-top"></div>' +
           '<div class="card">' +
@@ -292,7 +295,9 @@
           '<button type="button" class="list-card" data-aact="open-student" data-id="' + RR.esc(s.id) + '">' +
           '<span class="avatar ' + RR.avatarColor(s.name) + '">' + RR.esc(RR.initials(s.name)) + '</span>' +
           '<span class="tinfo"><span class="tt" style="display:block">' + RR.esc(s.name) + (s.status === 'suspended' ? ' <span class="pill mk-absent" style="margin-left:4px">приостановлен</span>' : '') + '</span>' +
-          '<span class="ts">' + RR.esc(s.groupName || 'без группы') + ' · посещений: ' + s.attended + '</span></span>' +
+          '<span class="ts">' + RR.esc(s.groupName || 'без группы') + '</span></span>' +
+          '<span class="dcol">' + RR.esc(s.phone || '—') + '</span>' +
+          '<span class="dcol d-att">посещений: ' + s.attended + '</span>' +
           '<span style="color:var(--muted2)">' + IC.chev + '</span></button>').join('');
       } catch (e) {
         box.innerHTML = '<div class="card muted">Не удалось загрузить учеников.</div>';
@@ -312,7 +317,7 @@
       const pays = (s.payments || []).slice(0, 5).map(p =>
         '<div class="kv"><span class="k">' + RR.esc(p.periodText || 'Занятия') + ' · ' + RR.esc(RR.fmtDate(p.date)) + '</span><span class="v">' + RR.money(p.amount) + '</span></div>').join('');
       const entry = RR.Modal.open({
-        title: 'Карточка ученика',
+        title: 'Карточка ученика', width: 680,
         content:
           '<div class="cab-user mb12"><span class="avatar ' + RR.avatarColor(s.name) + '" style="width:54px;height:54px;font-size:18px">' + RR.esc(RR.initials(s.name)) + '</span>' +
           '<span style="flex:1;min-width:0"><b style="font-size:17px">' + RR.esc(s.name) + '</b><div class="muted small">' + RR.esc(s.groupName || 'без группы') + (s.status === 'suspended' ? ' · приостановлен' : '') + '</div></span>' +
@@ -350,7 +355,7 @@
         } catch (e) { RR.toast(RR.errText(e), true); return; }
         const v = (f) => s ? RR.esc(s[f] || '') : '';
         const entry = RR.Modal.open({
-          title: isEdit ? 'Изменить ученика' : 'Новый ученик',
+          title: isEdit ? 'Изменить ученика' : 'Новый ученик', width: 640,
           content:
             '<form class="form" id="adm-stu-form" novalidate>' +
               '<div class="field"><label>Имя и фамилия</label><input class="inp" id="sf-name" value="' + v('name') + '" placeholder="Имя ученика"></div>' +
@@ -450,14 +455,12 @@
         if (this.schedGroup) q += '&groupId=' + encodeURIComponent(this.schedGroup);
         const data = await RR.Api.get(q);
         const list = data.trainings || [];
-        if (!list.length) {
-          box.innerHTML = '<div class="empty"><b>На этой неделе пусто</b>Создайте тренировку кнопкой выше или сместите неделю.</div>';
-          return;
-        }
         const byDay = {};
         list.forEach(t => { (byDay[t.date] = byDay[t.date] || []).push(t); });
-        box.innerHTML = Object.keys(byDay).sort().map(date => {
-          const rows = byDay[date].map(t => {
+        const days = [];
+        for (let i = 0; i < 7; i++) days.push(RR.addDays(from, i));
+        box.innerHTML = days.map(date => {
+          const rows = (byDay[date] || []).map(t => {
             const stCls = t.status === 'cancelled' ? 'mk-absent' : t.status === 'done' ? 'mk-present' : '';
             return '<button type="button" class="list-card" data-aact="open-training" data-id="' + RR.esc(t.id) + '">' +
               '<div class="tdate"><div class="tdate-d">' + RR.dayNum(date) + '</div><div class="tdate-w">' + RR.weekdayShort(date) + '</div></div>' +
@@ -465,7 +468,8 @@
               '<span class="ts">' + RR.esc(t.groupName) + ' · записано ' + t.bookedCount + ' из ' + t.limit + '</span></span>' +
               '<span class="pill ' + stCls + '">' + RR.esc(TRAINING_STATUS[t.status] || t.status) + '</span></button>';
           }).join('');
-          return '<div class="day-head"><span class="dh-d">' + RR.esc(RR.weekday(date)) + '</span><span class="dh-w">' + RR.esc(RR.fmtDate(date)) + '</span></div>' + rows;
+          return '<div class="sched-day"><div class="day-head"><span class="dh-d">' + RR.esc(RR.weekday(date)) + '</span><span class="dh-w">' + RR.esc(RR.fmtDate(date)) + '</span></div>' +
+            (rows || '<div class="sched-empty">нет тренировок</div>') + '</div>';
         }).join('');
       } catch (e) {
         box.innerHTML = '<div class="card muted">Не удалось загрузить расписание.</div>';
@@ -485,7 +489,7 @@
           if (!t) { RR.toast('Тренировка не найдена'); return; }
         }
         const entry = RR.Modal.open({
-          title: isEdit ? 'Тренировка' : 'Новая тренировка',
+          title: isEdit ? 'Тренировка' : 'Новая тренировка', width: 720,
           content:
             '<form class="form" id="adm-tr-form" novalidate>' +
               '<div class="field"><label>Группа</label><select class="inp" id="tf-group" ' + (isEdit ? 'disabled' : '') + '>' +
@@ -599,7 +603,7 @@
     },
 
     async openGroups() {
-      const entry = RR.Modal.open({ title: 'Группы', content: '<div id="adm-groups-list"><div class="skel" style="height:80px"></div></div>' });
+      const entry = RR.Modal.open({ title: 'Группы', width: 640, content: '<div id="adm-groups-list"><div class="skel" style="height:80px"></div></div>' });
       await this._renderGroupsList(entry);
       RR.Modal.setFooter('<button type="button" class="btn btn-primary" data-aact="group-create">+ Новая группа</button>');
     },
@@ -631,7 +635,7 @@
         }
         const v = f => g ? RR.esc(g[f] != null ? g[f] : '') : '';
         RR.Modal.open({
-          title: id ? 'Группа' : 'Новая группа',
+          title: id ? 'Группа' : 'Новая группа', width: 600,
           content:
             '<form class="form" id="adm-grp-form" novalidate>' +
               '<div class="field"><label>Название группы</label><input class="inp" id="gf-name" value="' + v('name') + '" placeholder="Например: Взрослая группа"></div>' +
@@ -687,7 +691,7 @@
     },
 
     async openAnnouncements() {
-      const entry = RR.Modal.open({ title: 'Объявления', content: '<div id="adm-ann-list"><div class="skel" style="height:80px"></div></div>' });
+      const entry = RR.Modal.open({ title: 'Объявления', width: 640, content: '<div id="adm-ann-list"><div class="skel" style="height:80px"></div></div>' });
       await this._renderAnnList(entry);
       RR.Modal.setFooter('<button type="button" class="btn btn-primary" data-aact="ann-create">+ Новое объявление</button>');
     },
@@ -721,7 +725,7 @@
         groups = gr.groups || []; students = st.students || [];
       } catch (e) { RR.toast(RR.errText(e), true); return; }
       RR.Modal.open({
-        title: 'Новое объявление',
+        title: 'Новое объявление', width: 660,
         content:
           '<form class="form" id="adm-ann-form" novalidate>' +
             '<div class="field"><label>Заголовок</label><input class="inp" id="an-title" placeholder="Например: Перенос тренировки"></div>' +
@@ -803,7 +807,7 @@
     },
 
     async openFinances() {
-      const entry = RR.Modal.open({ title: 'Финансы', content: '<div id="adm-pay-list"><div class="skel" style="height:80px"></div></div>' });
+      const entry = RR.Modal.open({ title: 'Финансы', width: 720, content: '<div id="adm-pay-list"><div class="skel" style="height:80px"></div></div>' });
       await this._renderPayList(entry);
       RR.Modal.setFooter('<button type="button" class="btn btn-primary" data-aact="pay-create">+ Записать оплату</button>');
     },
@@ -843,7 +847,7 @@
       } catch (e) { RR.toast(RR.errText(e), true); return; }
       const isEdit = !!p;
       RR.Modal.open({
-        title: isEdit ? 'Запись оплаты' : 'Новая оплата',
+        title: isEdit ? 'Запись оплаты' : 'Новая оплата', width: 560,
         content:
           '<form class="form" id="adm-pay-form" novalidate>' +
             (!isEdit ? '<div class="field"><label>Ученик</label><select class="inp" id="pf-user">' + students.map(s => '<option value="' + RR.esc(s.id) + '">' + RR.esc(s.name) + '</option>').join('') + '</select></div>'
@@ -910,7 +914,7 @@
         '<input type="file" id="' + prefix + '-file" accept="image/*" class="hide">' +
         '<div class="ph-preview' + (prevSrc ? '' : ' hide') + '" id="' + prefix + '-prev"><img src="' + RR.esc(prevSrc || '') + '" alt=""></div></div>';
       const entry = RR.Modal.open({
-        title: 'Настройки сайта',
+        title: 'Настройки сайта', width: 860,
         content:
           '<form class="form" id="adm-settings-form" novalidate>' +
             '<div class="h3" style="margin-top:0">Главный экран</div>' +
@@ -1001,7 +1005,7 @@
       const d = id ? dirs.find(x => x.id === id) : null;
       const groups = RR.state.site.groups || [];
       RR.Modal.open({
-        title: d ? 'Направление' : 'Новое направление',
+        title: d ? 'Направление' : 'Новое направление', width: 640,
         content:
           '<form class="form" id="adm-dir-form" novalidate>' +
             '<div class="field"><label>Название</label><input class="inp" id="df-name" value="' + RR.esc(d ? d.name : '') + '" placeholder="Например: Техника ударов"></div>' +

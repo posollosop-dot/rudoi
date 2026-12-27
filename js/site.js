@@ -87,6 +87,13 @@
       el.innerHTML =
         '<header class="topbar"><div class="brand">' + RR.logoSvg() +
           '<div><div class="brand-name">Рудой<span class="bn-sec"> · ' + RR.esc(s.sectionName || 'Рукопашный бой') + '</span></div><div class="brand-sub">секция единоборств</div></div></div>' +
+          '<nav class="topnav" id="topnav">' +
+            '<button type="button" data-goto="about">О секции</button>' +
+            '<button type="button" data-goto="dirs">Направления</button>' +
+            '<button type="button" data-goto="trainings">Тренировки</button>' +
+            '<button type="button" data-goto="coach">Тренер</button>' +
+            '<button type="button" data-goto="contacts">Контакты</button>' +
+          '</nav>' +
           '<button type="button" class="cab-btn' + (user ? ' logged' : '') + '" data-act="open-cabinet">' + ICON.user + '<span>' + (user ? 'Мой кабинет' : 'Кабинет участника') + '</span></button></header>' +
 
         '<section class="hero">' +
@@ -100,6 +107,7 @@
               '<button type="button" class="btn btn-primary" data-act="book">Записаться на тренировку</button>' +
               '<button type="button" class="btn btn-ghost" data-goto="about">О секции</button>' +
             '</div>' +
+            '<div class="hero-next" id="hero-next"></div>' +
           '</div></section>' +
 
         '<div style="padding:18px 14px 0">' + RR.fightCard('Спарринг в зале', 'коснитесь — бой ускорится') + '</div>' +
@@ -155,7 +163,7 @@
     bindScrollSpy(el) {
       const ids = ['about', 'dirs', 'trainings', 'coach', 'contacts'];
       if (!('IntersectionObserver' in window)) return;
-      const chips = RR.qsa('#chipnav .chip', el);
+      const chips = RR.qsa('#chipnav .chip, #topnav button', el);
       const byId = {};
       chips.forEach(c => { byId[c.getAttribute('data-goto')] = c; });
       const io = new IntersectionObserver((entries) => {
@@ -188,6 +196,13 @@
     renderTrainings() {
       const box = document.getElementById('site-trainings');
       if (!box) return;
+      const hn = document.getElementById('hero-next');
+      if (hn) {
+        hn.innerHTML = this.trainings.slice(0, 3).map(t =>
+          '<button type="button" class="hn-item" data-train-book="' + RR.esc(t.id) + '"' + (t.freePlaces <= 0 ? ' disabled style="opacity:.6"' : '') + '>' +
+          '<span class="tdate"><span class="tdate-d" style="display:block">' + RR.dayNum(t.date) + '</span><span class="tdate-w" style="display:block">' + RR.weekdayShort(t.date) + '</span></span>' +
+          '<span><span class="hn-t">' + RR.esc(t.timeStart) + (t.timeEnd ? '–' + RR.esc(t.timeEnd) : '') + '</span><br><span class="hn-s">' + RR.esc(t.groupName || '') + ' · ' + (t.freePlaces > 0 ? 'мест: ' + t.freePlaces : 'мест нет') + '</span></span></button>').join('');
+      }
       if (!this.trainings.length) {
         box.innerHTML = '<div class="empty">' + RR.fightCard('Бойцы на отдыхе', '') + '<b style="margin-top:14px">Ближайших тренировок пока нет</b>Оставьте заявку — тренер предложит время ближайшей тренировки.<div class="mt16"><button type="button" class="btn btn-primary" data-act="book">Оставить заявку</button></div></div>';
         RR.initFighters(box);
@@ -212,7 +227,7 @@
         ? groups.map(g => '<div class="kv"><span class="k">Группа</span><span class="v">' + RR.esc(g.name) + ' · ' + RR.esc(g.ageCategory || '') + '</span></div>').join('')
         : '';
       RR.Modal.open({
-        title: d.name,
+        title: d.name, width: 720,
         content:
           '<div class="ann-photo"><img src="' + RR.esc(d.photo || '/assets/train1.jpg') + '" alt="" onerror="this.closest(\'.ann-photo\').style.display=\'none\'"></div>' +
           '<p style="color:#dfe3e9">' + RR.esc(d.desc || '') + '</p>' +
