@@ -639,7 +639,7 @@
           content:
             '<form class="form" id="adm-grp-form" novalidate>' +
               '<div class="field"><label>Название группы</label><input class="inp" id="gf-name" value="' + v('name') + '" placeholder="Например: Взрослая группа"></div>' +
-              '<div class="two"><div class="field"><label>Направление</label><input class="inp" id="gf-direction" value="' + v('direction') + '" placeholder="Рукопашный бой"></div>' +
+              '<div class="two"><div class="field"><label>Направление</label><input class="inp" id="gf-direction" value="' + v('direction') + '" placeholder="Смешанные единоборства (ММА)"></div>' +
               '<div class="field"><label>Возраст</label><input class="inp" id="gf-age" value="' + v('ageCategory') + '" placeholder="14–17 лет"></div></div>' +
               '<div class="two"><div class="field"><label>Уровень</label><input class="inp" id="gf-level" value="' + v('level') + '" placeholder="Начальный"></div>' +
               '<div class="field"><label>Тренер</label><input class="inp" id="gf-coach" value="' + (g ? v('coachName') : 'Роман Рудой') + '"></div></div>' +

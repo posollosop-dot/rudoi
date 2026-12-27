@@ -22,6 +22,20 @@
     return n;
   }
 
+  /* ---------- color helpers: shaded variants + per-fighter gradient defs ---------- */
+  function shade(hex, f) {
+    const n = parseInt(hex.slice(1), 16);
+    const adj = c => Math.max(0, Math.min(255, Math.round(f < 0 ? c * (1 + f) : c + (255 - c) * f)));
+    const r = adj((n >> 16) & 255), g = adj((n >> 8) & 255), b = adj(n & 255);
+    return '#' + ((r << 16) | (g << 8) | b).toString(16).padStart(6, '0');
+  }
+  function grad(parent, id, stops) {
+    const defs = el('defs', {}, parent);
+    const lg = el('linearGradient', { id, x1: '0', y1: '0', x2: '1', y2: '0.3', gradientUnits: 'objectBoundingBox' }, defs);
+    stops.forEach(s => el('stop', { offset: s[0], 'stop-color': s[1], 'stop-opacity': 1 }, lg));
+    return 'url(#' + id + ')';
+  }
+
   /* limb segment drawn as a tapered volume along +y from the joint */
   function limb(parent, len, wTop, wBot, fill) {
     const hw1 = wTop / 2, hw2 = wBot / 2;
@@ -32,133 +46,216 @@
   }
 
   function buildGlove(parent, cfg) {
-    const g = el('g', {}, parent);
-    /* wrist cuff + strap */
+    const g = el('g', { transform: `scale(${cfg.gloveW || 1} 1)` }, parent);
+    const fillG = `url(#fg${cfg.gid}glove)`;
+    /* wrist cuff + strap + stitching + brand dot */
     el('rect', { x: -6.5, y: 13.5, width: 13.5, height: 8.5, rx: 2.5, fill: cfg.gloveDark }, g);
+    el('rect', { x: -6.5, y: 13.5, width: 13.5, height: 2, rx: 1, fill: 'rgba(255,255,255,.22)' }, g);
     el('rect', { x: -6.5, y: 20, width: 13.5, height: 2.2, fill: 'rgba(0,0,0,.28)' }, g);
+    el('line', { x1: -5.2, y1: 17.8, x2: 5.8, y2: 17.8, stroke: 'rgba(255,255,255,.35)', 'stroke-width': 1, 'stroke-dasharray': '2 1.6' }, g);
+    el('circle', { cx: 3.4, cy: 16.4, r: 1.3, fill: 'rgba(255,255,255,.8)' }, g);
     /* fist volume with knuckle scallops on the striking edge */
-    el('path', { d: 'M-7.5 22 C-9.5 28 -8.5 35.5 -4 39 C-4.6 36.8 -4.2 34.8 -3 33.6 C-2.2 36.6 -0.4 38.4 1.8 38 C2.2 40.2 4.6 41.2 7 40 C11 38 12.6 31 10.8 25.4 C9.4 21.4 5 20.4 0 21 C-3.4 21.4 -6.6 20.9 -7.5 22 Z', fill: cfg.glove }, g);
-    /* thumb */
-    el('path', { d: 'M4.6 24 C9.2 25 11.2 29.4 9.6 34.2 C8.2 38 3.8 38.6 2 35.4 C0.4 32.2 1.2 25.4 4.6 24 Z', fill: cfg.glove }, g);
-    el('path', { d: 'M4.6 24 C9.2 25 11.2 29.4 9.6 34.2 C8.6 37 5.6 38 3.6 37.2 C6.8 34.6 7.6 29.2 4.6 24 Z', fill: 'rgba(0,0,0,.14)' }, g);
-    /* laces */
-    el('path', { d: 'M-3.4 23.6 L4.8 24.4 M-3.2 27.4 L5.2 28.2', stroke: 'rgba(255,255,255,.45)', 'stroke-width': 1.2, fill: 'none', 'stroke-linecap': 'round' }, g);
+    el('path', { d: 'M-7.5 22 C-9.5 28 -8.5 35.5 -4 39 C-4.6 36.8 -4.2 34.8 -3 33.6 C-2.2 36.6 -0.4 38.4 1.8 38 C2.2 40.2 4.6 41.2 7 40 C11 38 12.6 31 10.8 25.4 C9.4 21.4 5 20.4 0 21 C-3.4 21.4 -6.6 20.9 -7.5 22 Z', fill: fillG }, g);
+    /* thumb with separationshade */
+    el('path', { d: 'M4.6 24 C9.2 25 11.2 29.4 9.6 34.2 C8.2 38 3.8 38.6 2 35.4 C0.4 32.2 1.2 25.4 4.6 24 Z', fill: fillG }, g);
+    el('path', { d: 'M4.6 24 C9.2 25 11.2 29.4 9.6 34.2 C8.6 37 5.6 38 3.6 37.2 C6.8 34.6 7.6 29.2 4.6 24 Z', fill: 'rgba(0,0,0,.16)' }, g);
+    /* knuckle seams */
+    el('path', { d: 'M-3.6 33.8 C-2.8 35.8 -1.6 37.2 -0.2 37.9 M1.4 33.4 C1.9 35.8 3.2 37.4 4.9 38', stroke: 'rgba(0,0,0,.28)', 'stroke-width': 1.1, fill: 'none', 'stroke-linecap': 'round' }, g);
+    /* laces: two X crosses */
+    el('path', { d: 'M-3.4 23.4 L4.8 24.6 M4.8 23.8 L-3.2 25.2 M-3.2 27.4 L5.2 28.4 M5 27.6 L-3 28.8', stroke: 'rgba(255,255,255,.5)', 'stroke-width': 1.1, fill: 'none', 'stroke-linecap': 'round' }, g);
     /* highlight + base shade */
-    el('path', { d: 'M-5 24.5 C-6.2 29 -5.4 34 -2.6 37', stroke: 'rgba(255,255,255,.30)', 'stroke-width': 2, fill: 'none', 'stroke-linecap': 'round' }, g);
-    el('path', { d: 'M-4 39 C0 41.4 5 41.2 8.6 38.6 C6 40.6 -1.4 40.8 -4 39 Z', fill: 'rgba(0,0,0,.20)' }, g);
+    el('path', { d: 'M-5 24.5 C-6.2 29 -5.4 34 -2.6 37', stroke: 'rgba(255,255,255,.34)', 'stroke-width': 2, fill: 'none', 'stroke-linecap': 'round' }, g);
+    el('path', { d: 'M-4 39 C0 41.4 5 41.2 8.6 38.6 C6 40.6 -1.4 40.8 -4 39 Z', fill: 'rgba(0,0,0,.22)' }, g);
     return g;
   }
 
   function buildArm(parent, sx, sy, cfg, dark) {
-    const skin = dark ? cfg.skinDark : cfg.skin;
+    const skinF = dark ? `url(#fg${cfg.gid}skinD)` : `url(#fg${cfg.gid}skin)`;
     const upper = el('g', { transform: `translate(${sx} ${sy})` }, parent);
+    const inner = el('g', { transform: `scale(${cfg.armW || 1} 1)` }, upper);
     /* deltoid cap */
-    el('ellipse', { cx: 0.5, cy: 1.5, rx: 8.2, ry: 7.4, fill: skin, transform: 'rotate(-18 0.5 1.5)' }, upper);
+    el('ellipse', { cx: 0.5, cy: 1.5, rx: 8.2, ry: 7.4, fill: skinF, transform: 'rotate(-18 0.5 1.5)' }, inner);
     /* upper arm with bicep bulge toward the front (+x) */
-    el('path', { d: 'M-6 -2 C-7.6 6 -6.8 15 -4.8 24.5 L4.8 24.5 C7 15.5 7.2 6 5.4 -1.2 C2 2 -3 2 -6 -2 Z', fill: skin }, upper);
+    el('path', { d: 'M-6 -2 C-7.6 6 -6.8 15 -4.8 24.5 L4.8 24.5 C7 15.5 7.2 6 5.4 -1.2 C2 2 -3 2 -6 -2 Z', fill: skinF }, inner);
+    /* bicep highlight + tricep shade */
+    el('path', { d: 'M3.6 3.4 C4.6 9 4.4 15.5 3.2 21.5', stroke: 'rgba(255,255,255,.28)', 'stroke-width': 1.8, fill: 'none', 'stroke-linecap': 'round' }, inner);
+    el('path', { d: 'M-5.4 3 C-6.2 9 -5.8 16 -4.6 22', stroke: 'rgba(0,0,0,.16)', 'stroke-width': 1.8, fill: 'none', 'stroke-linecap': 'round' }, inner);
     /* rashguard sleeve + cuff band + stitch */
-    el('path', { d: 'M-7.2 -2.8 C-8.2 4.5 -7.6 11.5 -6.2 17.6 L6.4 17.6 C7.6 10 7.4 2.6 5.8 -2.4 C1.6 0.8 -3.6 0.8 -7.2 -2.8 Z', fill: cfg.top }, upper);
-    el('path', { d: 'M-6.2 17.4 L6.4 17.4 L5.7 21.4 L-5.3 21.4 Z', fill: cfg.topTrim }, upper);
-    el('path', { d: 'M-5.6 19.4 L6 19.4', stroke: 'rgba(255,255,255,.22)', 'stroke-width': 1, fill: 'none' }, upper);
-    const fore = el('g', { transform: 'translate(0 26)' }, upper);
+    el('path', { d: 'M-7.2 -2.8 C-8.2 4.5 -7.6 11.5 -6.2 17.6 L6.4 17.6 C7.6 10 7.4 2.6 5.8 -2.4 C1.6 0.8 -3.6 0.8 -7.2 -2.8 Z', fill: `url(#fg${cfg.gid}top)` }, inner);
+    el('path', { d: 'M-6.6 8.5 C-3 10.4 2.6 10.4 6.2 8.6', stroke: 'rgba(0,0,0,.22)', 'stroke-width': 1.2, fill: 'none' }, inner);
+    el('path', { d: 'M-6.2 17.4 L6.4 17.4 L5.7 21.4 L-5.3 21.4 Z', fill: cfg.topTrim }, inner);
+    el('path', { d: 'M-5.6 19.4 L6 19.4', stroke: 'rgba(255,255,255,.25)', 'stroke-width': 1, fill: 'none', 'stroke-dasharray': '2.4 1.8' }, inner);
+    const fore = el('g', { transform: 'translate(0 26)' }, inner);
+    const foreIn = el('g', { transform: `scale(${cfg.foreW || 1} 1)` }, fore);
     /* forearm: muscle bulge near elbow tapering to wrist */
-    el('path', { d: 'M-5.2 -1 C-6.8 5.5 -6.2 12 -4.8 18 L-3.6 24 L3.6 24 C4.8 17 5.6 9 4.8 1.4 C2 4.4 -3 4.4 -5.2 -1 Z', fill: skin }, fore);
-    el('path', { d: 'M-5 3.4 C-2 5.4 2.2 5.4 4.7 3.6', stroke: cfg.skinDark, 'stroke-width': 1.3, fill: 'none', opacity: .7 }, fore);
-    buildGlove(fore, cfg);
+    el('path', { d: 'M-5.2 -1 C-6.8 5.5 -6.2 12 -4.8 18 L-3.6 24 L3.6 24 C4.8 17 5.6 9 4.8 1.4 C2 4.4 -3 4.4 -5.2 -1 Z', fill: skinF }, foreIn);
+    el('path', { d: 'M-5 3.4 C-2 5.4 2.2 5.4 4.7 3.6', stroke: cfg.skinDark, 'stroke-width': 1.3, fill: 'none', opacity: .7 }, foreIn);
+    /* extensor highlight + vein */
+    el('path', { d: 'M2.8 5 C3.4 10 3 15 2.2 20', stroke: 'rgba(255,255,255,.22)', 'stroke-width': 1.3, fill: 'none' }, foreIn);
+    el('path', { d: 'M-1.4 7 C-0.6 10.5 -1.2 14 -0.4 17.5', stroke: cfg.skinDark, 'stroke-width': 0.9, fill: 'none', opacity: .55 }, foreIn);
+    /* wrist shade under the cuff */
+    el('path', { d: 'M-3.9 19.5 L3.8 19.5 L3.6 24 L-3.6 24 Z', fill: 'rgba(0,0,0,.12)' }, foreIn);
+    buildGlove(foreIn, cfg);
     return { upper, fore };
   }
 
   function buildLeg(parent, hx, hy, cfg, dark) {
-    const skin = dark ? cfg.skinDark : cfg.skin;
+    const skinF = dark ? `url(#fg${cfg.gid}skinD)` : `url(#fg${cfg.gid}skin)`;
     const hip = el('g', { transform: `translate(${hx} ${hy})` }, parent);
+    const inner = el('g', { transform: `scale(${cfg.legW || 1} 1)` }, hip);
     /* thigh with quadriceps bulge */
-    el('path', { d: 'M-8.2 -2 C-10.2 12 -8.6 28 -5.4 43.5 L5.4 43.5 C8.2 28 8.6 12 6 -2.2 C1 2 -4.4 2 -8.2 -2 Z', fill: skin }, hip);
-    el('path', { d: 'M5.2 7 C6.6 19 6.4 31 5.2 42', stroke: 'rgba(0,0,0,.14)', 'stroke-width': 2, fill: 'none' }, hip);
-    const knee = el('g', { transform: 'translate(2 44)' }, hip);
+    el('path', { d: 'M-8.2 -2 C-10.2 12 -8.6 28 -5.4 43.5 L5.4 43.5 C8.2 28 8.6 12 6 -2.2 C1 2 -4.4 2 -8.2 -2 Z', fill: skinF }, inner);
+    el('path', { d: 'M5.2 7 C6.6 19 6.4 31 5.2 42', stroke: 'rgba(0,0,0,.14)', 'stroke-width': 2, fill: 'none' }, inner);
+    /* quad sweep highlight + vastus line + hamstring shade */
+    el('path', { d: 'M2.4 4 C4.6 14 4.8 26 3.4 37', stroke: 'rgba(255,255,255,.26)', 'stroke-width': 2, fill: 'none', 'stroke-linecap': 'round' }, inner);
+    el('path', { d: 'M-2.4 6 C-3.6 16 -3.2 27 -1.8 37', stroke: cfg.skinDark, 'stroke-width': 1.3, fill: 'none', opacity: .5 }, inner);
+    el('path', { d: 'M-7 8 C-8 19 -7.2 31 -5.6 41', stroke: 'rgba(0,0,0,.15)', 'stroke-width': 2, fill: 'none' }, inner);
+    const knee = el('g', { transform: 'translate(2 44)' }, inner);
+    const kneeIn = el('g', { transform: `scale(${cfg.shinW || 1} 1)` }, knee);
+    /* patella */
+    el('ellipse', { cx: 1.6, cy: 1.2, rx: 3.6, ry: 3, fill: skinF }, kneeIn);
+    el('ellipse', { cx: 2.6, cy: 0.4, rx: 1.8, ry: 1.4, fill: 'rgba(255,255,255,.22)' }, kneeIn);
     /* shin + calf bulge */
-    el('path', { d: 'M-5 -1 C-6.8 7 -7 15.5 -5.4 24.5 C-4.6 30.5 -3.9 36 -3.3 41.5 L3.9 41.5 C4.5 32 5.1 22 4.4 12 C3.8 6 2.2 2 -0.4 -1 Z', fill: skin }, knee);
-    el('path', { d: 'M-4.6 5 C-6 11 -5.8 18 -4.4 24', stroke: cfg.skinDark, 'stroke-width': 2.2, fill: 'none', opacity: .55 }, knee);
-    /* bare foot: heel, arch, toes */
-    el('path', { d: 'M-3.3 41 L3.9 41 C4.3 44 4.6 45.4 6.6 46.2 C9.4 47.3 10.4 48.6 9.9 50 C9.5 51.2 7.9 51.6 5.9 51.6 L-2.5 51.4 C-3.7 51.4 -4.1 50.4 -3.9 49 C-3.6 46.4 -3.4 43.6 -3.3 41 Z', fill: skin }, knee);
-    el('path', { d: 'M6.4 47.4 C8.2 48.2 9.4 49.2 9.3 50.2', stroke: cfg.skinDark, 'stroke-width': 1.2, fill: 'none', opacity: .8 }, knee);
+    el('path', { d: 'M-5 -1 C-6.8 7 -7 15.5 -5.4 24.5 C-4.6 30.5 -3.9 36 -3.3 41.5 L3.9 41.5 C4.5 32 5.1 22 4.4 12 C3.8 6 2.2 2 -0.4 -1 Z', fill: skinF }, kneeIn);
+    el('path', { d: 'M-4.6 5 C-6 11 -5.8 18 -4.4 24', stroke: cfg.skinDark, 'stroke-width': 2.2, fill: 'none', opacity: .55 }, kneeIn);
+    /* calf highlight + shin ridge */
+    el('path', { d: 'M-2.8 8 C-3.8 14 -3.6 20 -2.6 26', stroke: 'rgba(255,255,255,.24)', 'stroke-width': 1.7, fill: 'none', 'stroke-linecap': 'round' }, kneeIn);
+    el('path', { d: 'M3.2 3 C3.8 12 3.6 24 3.1 34', stroke: cfg.skinDark, 'stroke-width': 1.1, fill: 'none', opacity: .45 }, kneeIn);
+    /* bare foot: heel, arch, toes, ankle bones */
+    el('path', { d: 'M-3.3 41 L3.9 41 C4.3 44 4.6 45.4 6.6 46.2 C9.4 47.3 10.4 48.6 9.9 50 C9.5 51.2 7.9 51.6 5.9 51.6 L-2.5 51.4 C-3.7 51.4 -4.1 50.4 -3.9 49 C-3.6 46.4 -3.4 43.6 -3.3 41 Z', fill: skinF }, kneeIn);
+    el('circle', { cx: -3.2, cy: 41.2, r: 1.7, fill: skinF }, kneeIn);
+    el('circle', { cx: 3.8, cy: 41.6, r: 1.5, fill: skinF }, kneeIn);
+    el('path', { d: 'M6.4 47.4 C8.2 48.2 9.4 49.2 9.3 50.2', stroke: cfg.skinDark, 'stroke-width': 1.2, fill: 'none', opacity: .8 }, kneeIn);
+    /* toe separations + arch shade */
+    el('path', { d: 'M7.6 48.6 C8.4 49.4 8.8 50.2 8.7 51 M5.6 49.4 C6.2 50.2 6.5 50.9 6.4 51.5', stroke: cfg.skinDark, 'stroke-width': 0.9, fill: 'none', opacity: .75 }, kneeIn);
+    el('path', { d: 'M-2 50.6 C0 49.8 2.5 49.8 4.6 50.4', stroke: 'rgba(0,0,0,.18)', 'stroke-width': 1.2, fill: 'none' }, kneeIn);
     return { hip, knee };
   }
 
   function buildHead(parent, cfg) {
     const head = el('g', {}, parent);
     const skinD = cfg.skinDark;
+    const skinG = `url(#fg${cfg.gid}skin)`;
     /* neck flowing into trapezius */
     el('path', { d: 'M-4.5 -147 L7 -147.5 L10.5 -135 C4 -131 -4.5 -131.5 -9.5 -135.5 Z', fill: skinD }, head);
+    el('path', { d: 'M9.6 -146 L10.5 -135 C7.4 -133.4 3.4 -132.8 0 -133.2 C3.4 -137 6.8 -141.6 9.6 -146 Z', fill: 'rgba(0,0,0,.14)' }, head);
+    const wrap = el('g', { transform: `translate(0 -150) scale(${(cfg.headW || 1) / (cfg.torsoW || 1)} ${cfg.headH || 1}) translate(0 150)` }, head);
     /* skull profile: forehead, brow notch, nose, lips, chin, jaw */
     el('path', {
       d: 'M-8.5 -150 C-10 -161 -4 -170.5 4.5 -170.5 C10.5 -170.5 14.5 -166.5 15.5 -160.5 L18 -154.5 L15 -152 L16.8 -148.6 C16.4 -147 15.2 -146 13.6 -145.6 C15.2 -143.4 14.6 -140.8 12 -139.6 C8.4 -138 2.4 -138.4 -1.8 -140.8 C-6 -143.2 -7.8 -146.4 -8.5 -150 Z',
-      fill: cfg.skin,
-    }, head);
-    /* under-jaw + cheek shading */
-    el('path', { d: 'M-1.8 -140.8 C2.4 -138.4 8.4 -138 12 -139.6 C9.2 -136.8 3 -136 -0.8 -137.4 Z', fill: skinD, opacity: .6 }, head);
-    el('ellipse', { cx: 3.5, cy: -150, rx: 5.2, ry: 6.6, fill: skinD, opacity: .16 }, head);
-    /* ear with inner detail */
-    el('ellipse', { cx: -1, cy: -154.5, rx: 2.4, ry: 3.1, fill: skinD }, head);
-    el('path', { d: 'M-1.8 -156 C-0.6 -155.4 -0.4 -153.6 -1.2 -152.4', stroke: cfg.skin, 'stroke-width': 1, fill: 'none' }, head);
-    /* hair: main cap + temple fade */
-    el('path', {
-      d: 'M-9 -151 C-10.5 -162.5 -4 -171.5 5 -171.5 C11.5 -171.5 16 -167 17 -160.8 C12 -164.8 4.5 -165.8 -2 -162 C-5.5 -160 -8 -155.5 -9 -151 Z',
-      fill: cfg.hair,
-    }, head);
-    el('path', { d: 'M-9 -151 C-8 -155.5 -5.5 -160 -2 -162 C-4.6 -157.2 -6.2 -153.2 -6.9 -149.6 Z', fill: cfg.hair, opacity: .35 }, head);
-    /* focused eye: almond + thick brow + lid line */
-    el('path', { d: 'M10 -156.8 C11.4 -158.1 13.3 -158.1 14.5 -156.8 C13.3 -155.5 11.4 -155.5 10 -156.8 Z', fill: '#14161a' }, head);
-    el('path', { d: 'M8.4 -160.2 L14.2 -158.6', stroke: cfg.hair, 'stroke-width': 2, 'stroke-linecap': 'round', fill: 'none' }, head);
-    el('path', { d: 'M9.8 -157.6 C11.4 -158.6 13.4 -158.6 14.8 -157.4', stroke: 'rgba(0,0,0,.35)', 'stroke-width': .9, fill: 'none' }, head);
-    /* nose base + mouth */
-    el('path', { d: 'M13.4 -145.6 C14.4 -144.6 14.2 -143.8 13.2 -143.4', stroke: skinD, 'stroke-width': 1, fill: 'none' }, head);
-    el('path', { d: 'M11.6 -143 C12.9 -142.4 14.2 -142.6 15.1 -143.2', stroke: skinD, 'stroke-width': 1.1, fill: 'none' }, head);
+      fill: skinG,
+    }, wrap);
+    /* under-jaw + cheek shading + cheekbone light */
+    el('path', { d: 'M-1.8 -140.8 C2.4 -138.4 8.4 -138 12 -139.6 C9.2 -136.8 3 -136 -0.8 -137.4 Z', fill: skinD, opacity: .6 }, wrap);
+    el('ellipse', { cx: 3.5, cy: -150, rx: 5.2, ry: 6.6, fill: skinD, opacity: .16 }, wrap);
+    el('ellipse', { cx: 9, cy: -151.5, rx: 2.6, ry: 3.6, fill: 'rgba(255,255,255,.09)' }, wrap);
+    el('ellipse', { cx: -3.5, cy: -156, rx: 4.2, ry: 5.4, fill: skinD, opacity: .07 }, wrap);
+    /* ear with helix detail */
+    el('ellipse', { cx: -1, cy: -154.5, rx: 2.4, ry: 3.1, fill: skinD }, wrap);
+    el('path', { d: 'M-1.8 -156 C-0.6 -155.4 -0.4 -153.6 -1.2 -152.4', stroke: skinD, 'stroke-width': 1, fill: 'none' }, wrap);
+    el('path', { d: 'M-2.2 -157.4 C-0.4 -157.8 0.4 -156.2 0.2 -154.6', stroke: 'rgba(0,0,0,.2)', 'stroke-width': 0.8, fill: 'none' }, wrap);
+    /* facial hair (fighter A) */
+    if (cfg.beard) {
+      el('path', { d: 'M-6.2 -146.5 C-2.5 -139.4 5.5 -137.4 11.4 -139.3 C12.8 -140 13.2 -141.6 12.4 -143.2 C7.6 -141.4 1.6 -142 -1.8 -144.8 C-3.6 -146.2 -5.2 -146.8 -6.2 -146.5 Z', fill: cfg.hair, opacity: .38 }, wrap);
+      el('path', { d: 'M8.8 -145.8 C10.9 -146.8 13.4 -146.6 15 -145.4 L14.8 -144.3 C12.9 -144.9 11 -144.9 9.5 -144.5 Z', fill: cfg.hair, opacity: .65 }, wrap);
+    }
+    /* hair styles */
+    if (cfg.hairStyle === 'crop') {
+      el('path', {
+        d: 'M-9 -151 C-11 -163.5 -3.5 -172.5 5.5 -172.3 C12.5 -172.1 16.8 -167.2 17.2 -160.4 C14.6 -163.2 11 -164.4 7.2 -164.2 L6.4 -162.3 L4.4 -164.1 L2.8 -162.2 L0.8 -163.9 C-3.4 -162.2 -7.2 -157.4 -9 -151 Z',
+        fill: cfg.hair,
+      }, wrap);
+      el('path', { d: 'M-6 -166 C-3 -168.6 1.5 -169.4 6 -168.4 M-4 -162.8 C-1 -164.6 3 -165.2 7 -164.6', stroke: 'rgba(255,255,255,.13)', 'stroke-width': 1.1, fill: 'none' }, wrap);
+      el('path', { d: 'M-9 -151 C-8 -155.5 -5.5 -160 -2 -162 C-4.6 -157.2 -6.2 -153.2 -6.9 -149.6 Z', fill: cfg.hair, opacity: .3 }, wrap);
+    } else {
+      /* buzz cut: tight cap + temple fade */
+      el('path', {
+        d: 'M-8.8 -151.5 C-10.2 -162 -3.8 -170.8 4.8 -170.8 C11.2 -170.8 15.8 -166.8 16.8 -161 C11.5 -165.2 4 -166 -2.4 -162.4 C-5.6 -160.6 -8 -156 -8.8 -151.5 Z',
+        fill: cfg.hair,
+      }, wrap);
+      el('path', { d: 'M-8.8 -151.5 C-8 -155.8 -5.4 -160 -2.2 -162.2 C-4.8 -157.4 -6.2 -153.4 -6.8 -149.8 Z', fill: cfg.hair, opacity: .35 }, wrap);
+      el('path', { d: 'M-5 -166.5 C-1.5 -168.8 3.5 -169.2 8 -167.8', stroke: 'rgba(255,255,255,.1)', 'stroke-width': 1.1, fill: 'none' }, wrap);
+    }
+    /* focused eye: almond + catchlight + brow + lid lines */
+    el('path', { d: 'M10 -156.8 C11.4 -158.1 13.3 -158.1 14.5 -156.8 C13.3 -155.5 11.4 -155.5 10 -156.8 Z', fill: '#14161a' }, wrap);
+    el('circle', { cx: 12.7, cy: -156.9, r: 0.75, fill: 'rgba(255,255,255,.9)' }, wrap);
+    el('path', { d: 'M9.2 -159.9 L13.9 -158.5', stroke: cfg.hair, 'stroke-width': cfg.browW || 2, 'stroke-linecap': 'round', fill: 'none' }, wrap);
+    el('path', { d: 'M9.8 -157.6 C11.4 -158.6 13.4 -158.6 14.8 -157.4', stroke: 'rgba(0,0,0,.35)', 'stroke-width': .9, fill: 'none' }, wrap);
+    el('path', { d: 'M10.4 -155.2 C11.8 -154.4 13.2 -154.4 14.2 -155', stroke: 'rgba(0,0,0,.18)', 'stroke-width': .8, fill: 'none' }, wrap);
+    /* nose wing, nostril, bridge light */
+    el('ellipse', { cx: 14.9, cy: -148.7, rx: 1.5, ry: 2.3, fill: skinD, opacity: .35, transform: 'rotate(-18 14.9 -148.7)' }, wrap);
+    el('circle', { cx: 15.1, cy: -147.5, r: 0.8, fill: 'rgba(0,0,0,.4)' }, wrap);
+    el('path', { d: 'M13.9 -152.6 C14.6 -150.8 14.4 -149.4 13.8 -148.2', stroke: 'rgba(255,255,255,.22)', 'stroke-width': 1, fill: 'none' }, wrap);
+    /* mouth + lower-lip light + chin crease */
+    el('path', { d: 'M11.6 -143 C12.9 -142.4 14.2 -142.6 15.1 -143.2', stroke: skinD, 'stroke-width': 1.1, fill: 'none' }, wrap);
+    el('path', { d: 'M12.2 -141.9 C13.2 -141.4 14.3 -141.5 15 -141.9', stroke: 'rgba(255,255,255,.25)', 'stroke-width': 0.9, fill: 'none' }, wrap);
+    el('path', { d: 'M9.5 -140.6 C11 -140 12.6 -140 13.9 -140.5', stroke: skinD, 'stroke-width': 0.8, fill: 'none', opacity: .5 }, wrap);
     return head;
   }
 
   function buildFighter(parent, cfg) {
     const root = el('g', {}, parent);
+    /* per-fighter gradient definitions (unique ids via cfg.gid) */
+    grad(root, `fg${cfg.gid}skin`, [[0, shade(cfg.skin, -0.2)], [0.45, cfg.skin], [1, shade(cfg.skin, 0.24)]]);
+    grad(root, `fg${cfg.gid}skinD`, [[0, shade(cfg.skinDark, 0.14)], [0.5, cfg.skinDark], [1, shade(cfg.skinDark, -0.24)]]);
+    grad(root, `fg${cfg.gid}top`, [[0, shade(cfg.top, -0.22)], [0.5, cfg.top], [1, shade(cfg.top, 0.3)]]);
+    grad(root, `fg${cfg.gid}shorts`, [[0, shade(cfg.shorts, -0.28)], [0.5, cfg.shorts], [1, shade(cfg.shorts, 0.26)]]);
+    grad(root, `fg${cfg.gid}glove`, [[0, shade(cfg.glove, 0.36)], [0.45, cfg.glove], [1, shade(cfg.glove, -0.32)]]);
     const rearLeg = buildLeg(root, -8, -92, cfg, true);
     const frontLeg = buildLeg(root, 7, -92, cfg, false);
-    /* fight shorts: waistband, side slit, hem bands, fold creases */
-    el('path', { d: 'M-16 -101 L16 -101 L20 -64.5 L7 -61.5 L1.5 -80.5 L-2.5 -61.5 L-19 -64.5 Z', fill: cfg.shorts }, root);
-    el('path', { d: 'M12.8 -99.5 L16 -99.5 L19.6 -66.5 L15.8 -65.5 Z', fill: cfg.shortsTrim }, root);
-    el('path', { d: 'M-16 -99.5 L-12.8 -99.5 L-15.4 -65.5 L-18.8 -66.5 Z', fill: cfg.shortsTrim }, root);
-    el('path', { d: 'M-18.6 -68 L-15 -67 L-14.4 -64.4 L-18.4 -65.2 Z M15.8 -65.5 L19.4 -66.4 L19.8 -63.8 L16.2 -62.8 Z', fill: 'rgba(0,0,0,.25)' }, root);
-    el('rect', { x: -16, y: -103, width: 32, height: 6, rx: 2.5, fill: cfg.shortsTrim }, root);
-    el('path', { d: 'M-7 -84 C-6 -76 -5.4 -69 -4.6 -63.5 M8 -85 C8.6 -77 9 -70 9.4 -64', stroke: 'rgba(255,255,255,.13)', 'stroke-width': 1.6, fill: 'none' }, root);
-    el('circle', { cx: 0, cy: -100, r: 1.8, fill: 'rgba(255,255,255,.75)' }, root);
+    /* fight shorts: waistband, side slit, hem bands, fold creases, drawstring */
+    const shortsG = el('g', { transform: `scale(${cfg.torsoW || 1} 1)` }, root);
+    const shortsF = `url(#fg${cfg.gid}shorts)`;
+    el('path', { d: 'M-16 -101 L16 -101 L20 -64.5 L7 -61.5 L1.5 -80.5 L-2.5 -61.5 L-19 -64.5 Z', fill: shortsF }, shortsG);
+    el('path', { d: 'M12.8 -99.5 L16 -99.5 L19.6 -66.5 L15.8 -65.5 Z', fill: cfg.shortsTrim }, shortsG);
+    el('path', { d: 'M-16 -99.5 L-12.8 -99.5 L-15.4 -65.5 L-18.8 -66.5 Z', fill: cfg.shortsTrim }, shortsG);
+    el('path', { d: 'M-18.6 -68 L-15 -67 L-14.4 -64.4 L-18.4 -65.2 Z M15.8 -65.5 L19.4 -66.4 L19.8 -63.8 L16.2 -62.8 Z', fill: 'rgba(0,0,0,.25)' }, shortsG);
+    el('rect', { x: -16, y: -103, width: 32, height: 6, rx: 2.5, fill: cfg.shortsTrim }, shortsG);
+    el('path', { d: 'M-7 -84 C-6 -76 -5.4 -69 -4.6 -63.5 M8 -85 C8.6 -77 9 -70 9.4 -64', stroke: 'rgba(255,255,255,.13)', 'stroke-width': 1.6, fill: 'none' }, shortsG);
+    /* hem stitching */
+    el('path', { d: 'M-18 -67.5 L-14.6 -64.8 M15.6 -68.4 L19.2 -66', stroke: 'rgba(255,255,255,.28)', 'stroke-width': 1, 'stroke-dasharray': '2 1.6', fill: 'none' }, shortsG);
+    /* drawstring knot at the front waist */
+    el('path', { d: 'M9 -101.5 C10.5 -99.8 10.6 -98.2 9.8 -96.8 M9 -101.5 C11.4 -100.6 12.4 -99.2 12.2 -97.6', stroke: 'rgba(0,0,0,.4)', 'stroke-width': 1.3, fill: 'none', 'stroke-linecap': 'round' }, shortsG);
+    el('circle', { cx: 0, cy: -100, r: 1.8, fill: 'rgba(255,255,255,.75)' }, shortsG);
     /* torso group (rotates around hips) */
     const torso = el('g', {}, root);
+    const torsoIn = el('g', { transform: `scale(${cfg.torsoW || 1} 1)` }, torso);
     /* athletic torso: chest, lat taper, trapezius into neck */
     el('path', {
       d: 'M-13 -95 C-17 -111 -16 -129 -10.5 -141 C-6.5 -148.5 2 -150.5 9.5 -148 C16 -145.5 19 -138 17.8 -126 C16.8 -112 14.5 -102 12.5 -95 Z',
-      fill: cfg.top,
-    }, torso);
+      fill: `url(#fg${cfg.gid}top)`,
+    }, torsoIn);
     /* front chest light + back shade */
-    el('path', { d: 'M12.8 -137 C15.4 -125 14.4 -108 12.4 -97.5', stroke: 'rgba(255,255,255,.16)', 'stroke-width': 2.4, fill: 'none' }, torso);
-    el('path', { d: 'M-13 -117 C-14.6 -128 -13.6 -137 -11 -143.5', stroke: 'rgba(0,0,0,.22)', 'stroke-width': 3, fill: 'none' }, torso);
+    el('path', { d: 'M12.8 -137 C15.4 -125 14.4 -108 12.4 -97.5', stroke: 'rgba(255,255,255,.16)', 'stroke-width': 2.4, fill: 'none' }, torsoIn);
+    el('path', { d: 'M-13 -117 C-14.6 -128 -13.6 -137 -11 -143.5', stroke: 'rgba(0,0,0,.22)', 'stroke-width': 3, fill: 'none' }, torsoIn);
     /* pec seam, side panel seam, hem line */
-    el('path', { d: 'M-9.5 -133.5 C-2.5 -137 6 -137 13.2 -134', stroke: 'rgba(0,0,0,.15)', 'stroke-width': 1.6, fill: 'none' }, torso);
-    el('path', { d: 'M-6.5 -128 C-7.4 -116 -6.8 -105 -5.2 -97', stroke: 'rgba(0,0,0,.15)', 'stroke-width': 1.6, fill: 'none' }, torso);
-    el('path', { d: 'M-12.6 -99.2 L12.2 -99.2', stroke: 'rgba(0,0,0,.20)', 'stroke-width': 1.6, fill: 'none' }, torso);
+    el('path', { d: 'M-9.5 -133.5 C-2.5 -137 6 -137 13.2 -134', stroke: 'rgba(0,0,0,.15)', 'stroke-width': 1.6, fill: 'none' }, torsoIn);
+    el('path', { d: 'M-6.5 -128 C-7.4 -116 -6.8 -105 -5.2 -97', stroke: 'rgba(0,0,0,.15)', 'stroke-width': 1.6, fill: 'none' }, torsoIn);
+    el('path', { d: 'M-12.6 -99.2 L12.2 -99.2', stroke: 'rgba(0,0,0,.20)', 'stroke-width': 1.6, fill: 'none' }, torsoIn);
+    /* faint abdominal hint through the rashguard + oblique */
+    el('path', { d: 'M-4 -113 C0 -111.4 5.5 -111.4 9.5 -113 M-2.5 -106.5 C1 -105.2 5 -105.2 8 -106.5', stroke: 'rgba(0,0,0,.09)', 'stroke-width': 1.3, fill: 'none' }, torsoIn);
+    el('path', { d: 'M2.8 -118 L2.6 -103', stroke: 'rgba(0,0,0,.10)', 'stroke-width': 1.2, fill: 'none' }, torsoIn);
+    el('path', { d: 'M-9 -121 C-7 -114 -6.4 -107 -7 -100.5', stroke: 'rgba(255,255,255,.12)', 'stroke-width': 1.6, fill: 'none' }, torsoIn);
     /* chest accent stripe */
-    el('rect', { x: 2, y: -144.5, width: 10, height: 2.8, rx: 1.4, fill: cfg.shortsTrim, opacity: .92 }, torso);
+    el('rect', { x: 2, y: -144.5, width: 10, height: 2.8, rx: 1.4, fill: cfg.shortsTrim, opacity: .92 }, torsoIn);
     /* waistband */
-    el('rect', { x: -13.5, y: -100.5, width: 27, height: 6, rx: 2, fill: cfg.topTrim }, torso);
-    const head = buildHead(torso, cfg);
-    const armR = buildArm(torso, -5, -139, cfg, true);
-    const armF = buildArm(torso, 11, -137, cfg, false);
+    el('rect', { x: -13.5, y: -100.5, width: 27, height: 6, rx: 2, fill: cfg.topTrim }, torsoIn);
+    el('path', { d: 'M-12.5 -97.6 L12 -97.6', stroke: 'rgba(255,255,255,.18)', 'stroke-width': 1, 'stroke-dasharray': '2.4 1.8', fill: 'none' }, torsoIn);
+    const head = buildHead(torsoIn, cfg);
+    const armR = buildArm(torsoIn, -5, -139, cfg, true);
+    const armF = buildArm(torsoIn, 11, -137, cfg, false);
     return {
       root, torso, head,
       aF: armF.upper, aF2: armF.fore, aR: armR.upper, aR2: armR.fore,
       lF: frontLeg.hip, sF: frontLeg.knee, lR: rearLeg.hip, sR: rearLeg.knee,
-      dir: cfg.dir, baseX: cfg.baseX,
+      dir: cfg.dir, baseX: cfg.baseX, scale: cfg.scale || 1,
     };
   }
 
-const CFG_A = { dir: 1, baseX: 112, skin: '#d29a6b', skinDark: '#b57e52', hair: '#20160f', top: '#262932', topShade: '#39404e', topTrim: '#454c5c', shorts: '#17181f', shortsTrim: '#d62431', glove: '#cf2230', gloveDark: '#8f121d', shoe: '#2e313a' };
-  const CFG_B = { dir: -1, baseX: 224, skin: '#e9bb95', skinDark: '#cf9c72', hair: '#2b211b', top: '#eceef2', topShade: '#c3c7d1', topTrim: '#9aa0ac', shorts: '#d8dbe1', shortsTrim: '#23252c', glove: '#2b4c9b', gloveDark: '#1d376e', shoe: '#40444e' };
+const CFG_A = { dir: 1, baseX: 112, gid: 'A', scale: 1.05, torsoW: 1.14, armW: 1.16, foreW: 1.2, legW: 1.12, shinW: 1.06, headW: 1.05, headH: 1.0, gloveW: 1.08, hairStyle: 'buzz', beard: true, browW: 2.3, skin: '#d29a6b', skinDark: '#b57e52', hair: '#20160f', top: '#262932', topShade: '#394c5c', topTrim: '#454c5c', shorts: '#17181f', shortsTrim: '#d62431', glove: '#cf2230', gloveDark: '#8f121d', shoe: '#2e313a', guard: { torso: 5, headY: 2, aF1: -58, aF2: -72, aR1: -38, aR2: -100, lF1: -30, sF: 40, lR1: 21, sR: 19 } };
+  const CFG_B = { dir: -1, baseX: 224, gid: 'B', scale: 0.95, torsoW: 0.92, armW: 0.94, foreW: 0.95, legW: 0.94, shinW: 0.92, headW: 0.94, headH: 0.99, gloveW: 0.96, hairStyle: 'crop', beard: false, browW: 1.7, skin: '#e9bb95', skinDark: '#cf9c72', hair: '#2b211b', top: '#eceef2', topShade: '#c3c7d1', topTrim: '#9aa0ac', shorts: '#d8dbe1', shortsTrim: '#23252c', glove: '#2b4c9b', gloveDark: '#1d376e', shoe: '#40444e', guard: { torso: -1, headY: -2, aF1: -46, aF2: -60, aR1: -28, aR2: -84, lF1: -23, sF: 31, lR1: 23, sR: 21 } };
+  const BASE_A = { ...GUARD, ...(CFG_A.guard || {}) };
+  const BASE_B = { ...GUARD, ...(CFG_B.guard || {}) };
 
   /* ---------- poses (partials over GUARD) ---------- */
   const POSE = {
@@ -168,10 +265,10 @@ const CFG_A = { dir: 1, baseX: 112, skin: '#d29a6b', skinDark: '#b57e52', hair: 
     coil: { x: 7, lift: 5, torso: -6, headY: 4, lF1: -36, sF: 50, lR1: 27, sR: 28, aF1: -58, aF2: -72, aR1: -38, aR2: -98 },
     stepIn: { x: 17, torso: 3, lF1: -40, sF: 30, lR1: 12, sR: 22, aF1: -56, aF2: -68 },
     jabWind: { x: 12, torso: -10, aF1: -66, aF2: -30, aR1: -44, aR2: -104, lF1: -32, sF: 34 },
-    jab: { x: 27, torso: -8, aF1: -92, aF2: -4, aR1: -42, aR2: -96, lF1: -38, sF: 24 },
+    jab: { x: 27, rot: 2, torso: -8, aF1: -92, aF2: -4, aR1: -42, aR2: -96, lF1: -38, sF: 24 },
     jabHalf: { x: 15, torso: -4, aF1: -74, aF2: -34, aR1: -40, aR2: -98, lF1: -34, sF: 30 },
     crossWind: { x: 16, torso: -13, aR1: -52, aR2: -52, aF1: -62, aF2: -74, lF1: -34, sF: 36 },
-    cross: { x: 30, torso: 12, aF1: -48, aF2: -80, aR1: -98, aR2: -3, lF1: -34, sF: 27 },
+    cross: { x: 30, rot: 5, torso: 12, aF1: -48, aF2: -80, aR1: -98, aR2: -3, lF1: -34, sF: 27 },
     slip: { x: -10, torso: 16, headX: -6, headY: 12, aF1: -42, aF2: -86, lF1: -38, sF: 50, lR1: 28, sR: 28, lift: 4 },
     duck: { x: -6, torso: 24, headY: 16, headX: -3, aF1: -36, aF2: -90, aR1: -28, aR2: -88, lF1: -42, sF: 56, lR1: 32, sR: 34, lift: 6 },
     block: { x: -5, torso: 8, aF1: -22, aF2: -136, aR1: -36, aR2: -96, headX: 5, headY: 4, lF1: -30, sF: 38 },
@@ -188,13 +285,20 @@ const CFG_A = { dir: 1, baseX: 112, skin: '#d29a6b', skinDark: '#b57e52', hair: 
     rising: { rot: -12, x: 10, torso: 24, headY: 9, aF1: -28, aF2: -58, aR1: -22, aR2: -68, lF1: -46, sF: 54, lR1: 30, sR: 34, lift: 6 },
     elbowIn: { x: 17, torso: 13, aF1: -44, aF2: -130, aR1: -54, aR2: -122, lF1: -40, sF: 36 },
     /* MMA: low kick, clinch knee, takedown chain */
-    lowKick: { x: 14, torso: -10, lR1: -52, sR: 14, aF1: -42, aF2: -52, aR1: -54, aR2: -64, lF1: -18, sF: 22 },
+    lowKick: { x: 14, rot: -3, torso: -10, lR1: -52, sR: 14, aF1: -42, aF2: -52, aR1: -54, aR2: -64, lF1: -18, sF: 22 },
     knee: { x: 18, torso: 8, lift: 3, lF1: -80, sF: 92, aF1: -32, aF2: -46, aR1: -46, aR2: -66 },
     clinch: { x: 24, torso: 15, headY: 6, aF1: -62, aF2: -98, aR1: -56, aR2: -106, lF1: -34, sF: 40, lR1: 25, sR: 28 },
     shot: { x: 27, lift: 7, torso: 34, headY: 12, headX: -4, aF1: -50, aF2: -112, aR1: -42, aR2: -98, lF1: -52, sF: 66, lR1: 37, sR: 46 },
     drive: { x: 46, torso: 32, headY: 10, aF1: -56, aF2: -120, aR1: -48, aR2: -104, lF1: -40, sF: 50, lR1: 31, sR: 38 },
     topCtrl: { x: 44, torso: 46, headY: 8, aF1: -38, aF2: -88, aR1: -32, aR2: -74, lF1: -48, sF: 64, lR1: 22, sR: 42 },
     sprawl: { x: -14, lift: 2, torso: 27, headY: 8, aF1: -28, aF2: -62, aR1: -24, aR2: -66, lF1: -14, sF: 26, lR1: 36, sR: 32 },
+    hook: { x: 26, rot: 6, torso: 14, headY: 5, aF1: -58, aF2: -108, aR1: -40, aR2: -96, lF1: -36, sF: 30, lift: 2 },
+    uppercut: { x: 20, lift: 7, torso: -8, headY: 6, aR1: -24, aR2: -58, aF1: -64, aF2: -74, lF1: -44, sF: 58, lR1: 30, sR: 36 },
+    midKick: { x: 16, rot: -4, torso: -12, lift: 1, lR1: -86, sR: 10, aF1: -38, aF2: -56, aR1: -52, aR2: -88, lF1: -20, sF: 24 },
+    highKick: { x: 24, rot: -8, torso: -18, lift: 2, lR1: -138, sR: 6, aF1: -30, aF2: -64, aR1: -62, aR2: -96, lF1: -16, sF: 20 },
+    checkKick: { x: -4, torso: 6, lift: 2, lF1: -34, sF: 76, aF1: -44, aF2: -80, aR1: -34, aR2: -92 },
+    pivot: { x: -8, torso: -8, headY: 3, lF1: -46, sF: 28, lR1: 32, sR: 16, aF1: -56, aF2: -70 },
+    circle: { x: -16, torso: 4, lF1: -20, sF: 34, lR1: 10, sR: 30 },
     reset: { x: 4, torso: 4, lF1: -30, sF: 38, lR1: 20, sR: 20 },
   };
   function S(A, B, dur, hold, ease) { return { A: POSE[A] || {}, B: POSE[B] || {}, dur: dur || 460, hold: hold || 300, ease: ease || 'io' }; }
@@ -214,6 +318,10 @@ const CFG_A = { dir: 1, baseX: 112, skin: '#d29a6b', skinDark: '#b57e52', hair: 
     [S('coil', 'guard', 440, 120), S('shot', 'sprawl', 500, 170), S('drive', 'fallen', 540, 260, 'in'), S('topCtrl', 'fallen', 560, 720), S('topCtrl', 'rising', 620, 300), S('reset', 'reset', 540, 240), S('guard', 'guard', 560, 300), S('bow', 'bow', 760, 650)],
     /* 6 — full combination: jab-cross-front kick, defender retreats, counter */
     [S('coil', 'guard', 420, 120), S('jab', 'retreat', 380, 130, 'out'), S('cross', 'retreat', 380, 130, 'out'), S('frontKickWind', 'duck', 340, 90), S('frontKick', 'slip', 500, 280, 'out'), S('reset', 'advance', 480, 180), S('guard', 'jab', 400, 240, 'out'), S('guard', 'guard', 560, 460)],
+    /* 7 — power strikes: uppercut, mid kick, high kick */
+    [S('coil', 'guard', 420, 120), S('uppercut', 'duck', 440, 200, 'out'), S('reset', 'reset', 460, 200), S('midKick', 'blockLow', 480, 220, 'out'), S('highKick', 'slip', 520, 260, 'out'), S('retreat', 'guard', 520, 340)],
+    /* 8 — hook vs block, low kick checked */
+    [S('coil', 'guard', 400, 110), S('hook', 'block', 440, 220, 'out'), S('reset', 'reset', 460, 180), S('lowKick', 'checkKick', 460, 240, 'out'), S('retreat', 'guard', 520, 340)],
   ];
 
   const EASE = {
@@ -222,7 +330,7 @@ const CFG_A = { dir: 1, baseX: 112, skin: '#d29a6b', skinDark: '#b57e52', hair: 
     out: k => 1 - Math.pow(1 - k, 3),
   };
 
-  function mergePose(p) { const out = { ...GUARD }; for (const k in p) out[k] = p[k]; return out; }
+  function mergePose(p, base) { const out = { ...(base || GUARD) }; for (const k in p) out[k] = p[k]; return out; }
 
   class FighterScene {
     constructor(svg) {
@@ -235,16 +343,17 @@ const CFG_A = { dir: 1, baseX: 112, skin: '#d29a6b', skinDark: '#b57e52', hair: 
       el('line', { x1: 18, y1: GROUND + 2, x2: 322, y2: GROUND + 2, stroke: 'rgba(255,255,255,.10)', 'stroke-width': 1.5, 'stroke-linecap': 'round' }, svg);
       this.A = buildFighter(svg, CFG_A);
       this.B = buildFighter(svg, CFG_B);
-      this.curA = { ...GUARD }; this.curB = { ...GUARD };
-      this.fromA = { ...GUARD }; this.fromB = { ...GUARD };
-      this.toA = { ...GUARD }; this.toB = { ...GUARD };
+      this.curA = { ...BASE_A }; this.curB = { ...BASE_B };
+      this.fromA = { ...BASE_A }; this.fromB = { ...BASE_B };
+      this.toA = { ...BASE_A }; this.toB = { ...BASE_B };
+      this.gx = 0; this.gy = 0; this.gazeTX = 0; this.gazeTY = 0;
       this.scen = 0; this.step = 0; this.phase = 'anim';
       this.time = 0; this.stepStart = -500; this.holdStart = 0;
       this.dur = 700; this.hold = 500; this.ease = EASE.io;
       this.visible = true; this.running = false; this.speedBoostUntil = 0; this.hover = false;
       this._bindTap();
       this.apply(0);
-      if (reduced) { this.applyPose(this.A, GUARD, 0, this.shadowA); this.applyPose(this.B, GUARD, 0, this.shadowB); }
+      if (reduced) { this.applyPose(this.A, BASE_A, 0, this.shadowA, 0); this.applyPose(this.B, BASE_B, 0, this.shadowB, 0); }
     }
     _bindTap() {
       const svg = this.svg;
@@ -257,12 +366,18 @@ const CFG_A = { dir: 1, baseX: 112, skin: '#d29a6b', skinDark: '#b57e52', hair: 
         this._setupStep();
       });
       svg.addEventListener('pointerenter', () => { this.hover = true; });
-      svg.addEventListener('pointerleave', () => { this.hover = false; });
+      svg.addEventListener('pointerleave', () => { this.hover = false; this.gazeTX = 0; this.gazeTY = 0; });
+      svg.addEventListener('pointermove', (e) => {
+        const r = svg.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        this.gazeTX = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+        this.gazeTY = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+      });
     }
     _setupStep() {
       const steps = SCENARIOS[this.scen];
       const st = steps[this.step % steps.length];
-      this.toA = mergePose(st.A); this.toB = mergePose(st.B);
+      this.toA = mergePose(st.A, BASE_A); this.toB = mergePose(st.B, BASE_B);
       this.fromA = { ...this.curA }; this.fromB = { ...this.curB };
       this.dur = st.dur; this.hold = st.hold; this.ease = EASE[st.ease] || EASE.io;
       this.stepStart = this.time; this.phase = 'anim';
@@ -289,20 +404,27 @@ const CFG_A = { dir: 1, baseX: 112, skin: '#d29a6b', skinDark: '#b57e52', hair: 
         if (this.step >= steps.length) { this.step = 0; this.scen = (this.scen + 1) % SCENARIOS.length; }
         this._setupStep();
       }
+      this.gx += (this.gazeTX - this.gx) * 0.08;
+      this.gy += (this.gazeTY - this.gy) * 0.08;
       this.apply(this.time);
     }
     apply(t) {
       const bobA = Math.sin(t / 290) * 1.7;
       const bobB = Math.sin(t / 310 + 1.7) * 1.7;
-      this.applyPose(this.A, this.curA, bobA, this.shadowA);
-      this.applyPose(this.B, this.curB, bobB, this.shadowB);
+      this.applyPose(this.A, this.curA, bobA, this.shadowA, t);
+      this.applyPose(this.B, this.curB, bobB, this.shadowB, t);
     }
-    applyPose(f, p, bob, shadow) {
+    applyPose(f, p, bob, shadow, t) {
+      const sc = f.scale || 1;
       const lift = p.lift + (Math.abs(p.rot) < 3 ? bob : bob * 0.25);
       f.root.setAttribute('transform',
-        `translate(${f.baseX} ${GROUND}) scale(${f.dir} 1) rotate(${p.rot.toFixed(2)} 0 0) translate(${p.x.toFixed(2)} ${lift.toFixed(2)})`);
-      f.torso.setAttribute('transform', `rotate(${p.torso.toFixed(2)} 0 -92)`);
-      f.head.setAttribute('transform', `translate(${p.headX.toFixed(2)} ${p.headY.toFixed(2)})`);
+        `translate(${f.baseX} ${GROUND}) scale(${(f.dir * sc).toFixed(3)} ${sc.toFixed(3)}) rotate(${p.rot.toFixed(2)} 0 0) translate(${p.x.toFixed(2)} ${lift.toFixed(2)})`);
+      /* breathing: subtle chest rise around the hip pivot */
+      const bs = 1 + 0.013 * Math.sin((t || 0) / 620 + (f.dir < 0 ? 1.4 : 0));
+      f.torso.setAttribute('transform', `translate(0 -92) scale(1 ${bs.toFixed(4)}) rotate(${p.torso.toFixed(2)}) translate(0 92)`);
+      /* gaze follows the pointer (mirrored by facing direction) */
+      const gx = (this.gx || 0) * f.dir * 3.1, gy = (this.gy || 0) * 2.1;
+      f.head.setAttribute('transform', `translate(${(p.headX + gx).toFixed(2)} ${(p.headY + gy).toFixed(2)})`);
       f.aF.setAttribute('transform', `translate(11 -136) rotate(${p.aF1.toFixed(2)})`);
       f.aF2.setAttribute('transform', `translate(0 26) rotate(${p.aF2.toFixed(2)})`);
       f.aR.setAttribute('transform', `translate(-5 -138) rotate(${p.aR1.toFixed(2)})`);
@@ -312,9 +434,9 @@ const CFG_A = { dir: 1, baseX: 112, skin: '#d29a6b', skinDark: '#b57e52', hair: 
       f.lR.setAttribute('transform', `translate(-8 -92) rotate(${p.lR1.toFixed(2)})`);
       f.sR.setAttribute('transform', `translate(2 44) rotate(${p.sR.toFixed(2)})`);
       const r = Math.abs(p.rot) * Math.PI / 180;
-      const shift = f.dir * p.x * Math.cos(r) - f.dir * Math.sin(r) * 46;
+      const shift = (f.dir * p.x * Math.cos(r) - f.dir * Math.sin(r) * 46) * sc;
       shadow.setAttribute('cx', (f.baseX + shift).toFixed(1));
-      shadow.setAttribute('rx', (48 + Math.sin(r) * 40).toFixed(1));
+      shadow.setAttribute('rx', ((48 + Math.sin(r) * 40) * sc).toFixed(1));
       shadow.setAttribute('opacity', (0.85 - Math.sin(r) * 0.25).toFixed(2));
     }
   }
