@@ -1,0 +1,642 @@
+'use strict';
+/* Public showcase + booking wizard. */
+(function () {
+  const ICON = {
+    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.45c.9.34 1.84.57 2.8.7A2 2 0 0 1 22 16.9z"/></svg>',
+    mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M3 7l9 6 9-6"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+    plane: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>',
+    chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.4c-1.5 0-3-.4-4.2-1.1L3 20l1.3-5.1A8.4 8.4 0 1 1 21 11.5z"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  };
+  RR.ICON = ICON;
+
+  RR.logoSvg = function () {
+    return '<svg class="logo-mark" viewBox="0 0 48 48" aria-hidden="true"><rect x="1" y="1" width="46" height="46" rx="12" fill="#c81e2b"/><path d="M10 38 L38 10" stroke="rgba(255,255,255,.28)" stroke-width="3" stroke-linecap="round"/><text x="24" y="34" font-size="27" font-weight="900" font-family="Arial, sans-serif" fill="#fff" text-anchor="middle">Р</text></svg>';
+  };
+
+  RR.fmtPhoneLive = function (v) {
+    let d = String(v || '').replace(/\D/g, '');
+    if (d.startsWith('8')) d = '7' + d.slice(1);
+    if (d && !d.startsWith('7')) d = '7' + d;
+    d = d.slice(0, 11);
+    if (!d) return '';
+    let out = '+7';
+    if (d.length > 1) out += ' ' + d.slice(1, 4);
+    if (d.length > 4) out += ' ' + d.slice(4, 7);
+    if (d.length > 7) out += '-' + d.slice(7, 9);
+    if (d.length > 9) out += '-' + d.slice(9, 11);
+    return out;
+  };
+
+  function placesPill(t) {
+    if (t.freePlaces <= 0) return '<span class="tpill full">мест нет</span>';
+    if (t.freePlaces <= 3) return '<span class="tpill low">осталось: ' + t.freePlaces + '</span>';
+    return '<span class="tpill ok">есть места</span>';
+  }
+  RR.placesPill = placesPill;
+
+  function trainingRow(t, opts) {
+    opts = opts || {};
+    const full = t.freePlaces <= 0;
+    const dis = full || t.status !== 'scheduled';
+    return '<button type="button" class="trow" data-train-book="' + RR.esc(t.id) + '"' + (dis ? ' disabled style="opacity:.55"' : '') + '>' +
+      '<div class="tdate"><div class="tdate-d">' + RR.dayNum(t.date) + '</div><div class="tdate-w">' + RR.weekdayShort(t.date) + '</div></div>' +
+      '<div class="tinfo"><div class="tt">' + RR.esc(t.timeStart) + (t.timeEnd ? '–' + RR.esc(t.timeEnd) : '') + (t.title ? ' · ' + RR.esc(t.title) : '') + '</div>' +
+      '<div class="ts">' + RR.esc(t.groupName || t.direction || '') + (opts.showDate ? ' · ' + RR.esc(RR.fmtDate(t.date)) : '') + '</div></div>' +
+      placesPill(t) + '</button>';
+  }
+  RR.trainingRow = trainingRow;
+
+  /* ================= SHOWCASE ================= */
+  RR.Site = {
+    filterGroup: '',
+    trainings: [],
+    render() {
+      const st = (window.RR.state && RR.state.site) || null;
+      const el = document.getElementById('view-site');
+      if (!st) {
+        el.innerHTML = '<div style="padding:70px 24px" class="center"><div class="skel" style="height:26px;width:60%;margin:0 auto 14px"></div><div class="skel" style="height:180px"></div><p class="muted mt16">Загружаем секцию…</p></div>';
+        return;
+      }
+      const s = st.settings, groups = st.groups || [];
+      const user = RR.state.user;
+      const aboutParas = (s.aboutText || '').split(/\n\s*\n/).filter(Boolean).map(p => '<p>' + RR.esc(p).replace(/\n/g, '<br>') + '</p>').join('');
+      const dirs = (s.directions || []).map((d, i) =>
+        '<button type="button" class="dir-card" data-dir-open="' + RR.esc(d.id) + '">' +
+        '<img src="' + RR.esc(d.photo || '/assets/train1.jpg') + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' +
+        '<div class="dir-shade"></div><div class="dir-meta"><div class="dir-name">' + RR.esc(d.name) + '</div>' +
+        (d.groupName ? '<div class="dir-group">' + RR.esc(d.groupName) + '</div>' : '') + '</div></button>').join('');
+
+      const contacts = [];
+      if (s.address) contacts.push({ ic: ICON.pin, t: 'Адрес зала', v: s.address, href: s.mapQuery || s.address ? 'https://yandex.ru/maps/?text=' + encodeURIComponent(s.mapQuery || s.address) : '' });
+      if (s.phone) contacts.push({ ic: ICON.phone, t: 'Телефон', v: s.phone, href: 'tel:' + s.phone.replace(/[^\d+]/g, '') });
+      if (s.email) contacts.push({ ic: ICON.mail, t: 'Почта', v: s.email, href: 'mailto:' + s.email });
+      if (s.tg) contacts.push({ ic: ICON.plane, t: 'Telegram', v: s.tg, href: s.tg.startsWith('http') ? s.tg : 'https://t.me/' + s.tg.replace('@', '') });
+      if (s.whatsapp) contacts.push({ ic: ICON.chat, t: 'WhatsApp', v: s.whatsapp, href: s.whatsapp.startsWith('http') ? s.whatsapp : 'https://wa.me/' + s.whatsapp.replace(/[^\d]/g, '') });
+      const contactHtml = contacts.length
+        ? contacts.map(c => '<a class="contact-row" ' + (c.href ? 'href="' + RR.esc(c.href) + '" target="_blank" rel="noopener"' : '') + '><span class="ci">' + c.ic + '</span><span><b>' + RR.esc(c.t) + '</b><span>' + RR.esc(c.v) + '</span></span></a>').join('')
+        : '<div class="card muted">Контакты скоро появятся. Оставьте заявку на тренировку — тренер свяжется с вами сам.</div>';
+
+      const groupChips = '<button type="button" class="tab' + (!this.filterGroup ? ' active' : '') + '" data-tfilter="">Все группы</button>' +
+        groups.map(g => '<button type="button" class="tab' + (this.filterGroup === g.id ? ' active' : '') + '" data-tfilter="' + RR.esc(g.id) + '">' + RR.esc(g.name) + '</button>').join('');
+
+      el.innerHTML =
+        '<header class="topbar"><div class="brand">' + RR.logoSvg() +
+          '<div><div class="brand-name">Рудой<span class="bn-sec"> · ' + RR.esc(s.sectionName || 'Рукопашный бой') + '</span></div><div class="brand-sub">секция единоборств</div></div></div>' +
+          '<button type="button" class="cab-btn' + (user ? ' logged' : '') + '" data-act="open-cabinet">' + ICON.user + '<span>' + (user ? 'Мой кабинет' : 'Кабинет участника') + '</span></button></header>' +
+
+        '<section class="hero">' +
+          '<img class="hero-img" src="' + RR.esc(s.heroPhoto || '/assets/hero.jpg') + '" alt="Тренировка в секции Романа Рудого" onerror="this.src=\'/assets/train1.jpg\'">' +
+          '<div class="hero-shade"></div>' +
+          '<div class="hero-content">' +
+            '<span class="hero-kicker"><i></i>Идёт набор в группы</span>' +
+            '<h1 class="hero-title"><span class="thin">Секция</span>' + RR.esc(s.heroTitle || 'РУКОПАШНЫЙ БОЙ') + '</h1>' +
+            '<p class="hero-sub">' + RR.esc(s.heroSubtitle || '') + '</p>' +
+            '<div class="hero-cta">' +
+              '<button type="button" class="btn btn-primary" data-act="book">Записаться на тренировку</button>' +
+              '<button type="button" class="btn btn-ghost" data-goto="about">О секции</button>' +
+            '</div>' +
+          '</div></section>' +
+
+        '<div style="padding:18px 14px 0">' + RR.fightCard('Спарринг в зале', 'коснитесь — бой ускорится') + '</div>' +
+
+        '<nav class="chipnav" id="chipnav">' +
+          '<button type="button" class="chip" data-goto="about">О секции</button>' +
+          '<button type="button" class="chip" data-goto="dirs">Направления</button>' +
+          '<button type="button" class="chip" data-goto="trainings">Тренировки</button>' +
+          '<button type="button" class="chip" data-goto="coach">Тренер</button>' +
+          '<button type="button" class="chip" data-goto="contacts">Контакты</button>' +
+        '</nav>' +
+
+        '<section class="section" id="about"><div class="sec-head"><h2 class="sec-title">О секции</h2></div>' +
+          '<div class="about-photo"><img src="/assets/train1.jpg" alt="Зал секции" loading="lazy"></div>' +
+          '<div class="about-text">' + aboutParas + '</div>' +
+          '<div class="stat-row">' +
+            '<div class="stat"><b>' + (s.directions || []).length + '</b><span>направлений</span></div>' +
+            '<div class="stat"><b>' + groups.length + '</b><span>групп</span></div>' +
+            '<div class="stat"><b>' + (st.trainingsCount || 0) + '</b><span>тренировок впереди</span></div>' +
+          '</div></section>' +
+
+        '<section class="section" id="dirs"><div class="sec-head"><h2 class="sec-title">Направления</h2><p class="sec-sub">Выберите направление — расскажем подробнее и подберём группу.</p></div>' +
+          '<div class="dir-grid">' + dirs + '</div></section>' +
+
+        '<section class="section" id="trainings"><div class="sec-head"><h2 class="sec-title">Ближайшие тренировки</h2><p class="sec-sub">Нажмите на тренировку, чтобы записаться. Заявку подтвердит тренер.</p></div>' +
+          '<div class="tabs" id="tfilter" style="margin-bottom:14px">' + groupChips + '</div>' +
+          '<div id="site-trainings"><div class="skel" style="height:74px;margin-bottom:10px"></div><div class="skel" style="height:74px;margin-bottom:10px"></div></div>' +
+          (s.scheduleNote ? '<div class="card mt16" style="font-size:14px;color:var(--muted)">' + RR.esc(s.scheduleNote) + '</div>' : '') +
+        '</section>' +
+
+        '<section class="section" id="coach"><div class="sec-head"><h2 class="sec-title">Тренер</h2></div>' +
+          '<div class="coach-card"><div class="coach-photo"><img src="' + RR.esc(s.coachPhoto || '/assets/trainer.jpg') + '" alt="Роман Рудой" loading="lazy" onerror="this.src=\'/assets/train2.jpg\'"></div>' +
+          '<div class="coach-body"><div class="coach-name">' + RR.esc(s.coachName || 'Роман Рудой') + '</div>' +
+          '<div class="coach-role">' + RR.esc(s.coachRole || '') + '</div>' +
+          (s.coachBio ? '<p>' + RR.esc(s.coachBio) + '</p>' : '') +
+          (s.coachExp ? '<div class="coach-ach"><b>Опыт:</b> ' + RR.esc(s.coachExp) + '</div>' : '') +
+          (s.coachAchievements ? '<div class="coach-ach"><b>Достижения и квалификация:</b><br>' + RR.esc(s.coachAchievements).replace(/\n/g, '<br>') + '</div>' : '') +
+          '<p class="muted small" style="margin-top:14px">Принципы секции: дисциплина, регулярность и контроль техники на каждой тренировке.</p>' +
+          '<button type="button" class="btn btn-primary btn-block mt16" data-act="book">Записаться к тренеру</button></div></div></section>' +
+
+        '<section class="section" id="contacts"><div class="sec-head"><h2 class="sec-title">Контакты</h2></div>' +
+          '<div class="contact-list">' + contactHtml + '</div>' +
+          '<div class="gal-row"><img src="/assets/train2.jpg" alt="Тренировка" loading="lazy"><img src="/assets/train3.jpg" alt="Спарринг" loading="lazy"></div>' +
+        '</section>' +
+
+        '<footer class="foot"><b>' + RR.esc(s.sectionName || 'Рукопашный бой') + ' · ' + RR.esc(s.coachName || 'Роман Рудой') + '</b><br><span>Запишитесь на первую тренировку — тренер подберёт группу под ваш уровень.</span></footer>';
+
+      RR.initFighters(el);
+      this.loadTrainings();
+      this.bindScrollSpy(el);
+    },
+
+    bindScrollSpy(el) {
+      const ids = ['about', 'dirs', 'trainings', 'coach', 'contacts'];
+      if (!('IntersectionObserver' in window)) return;
+      const chips = RR.qsa('#chipnav .chip', el);
+      const byId = {};
+      chips.forEach(c => { byId[c.getAttribute('data-goto')] = c; });
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach(en => {
+          if (en.isIntersecting) {
+            chips.forEach(c => c.classList.remove('active'));
+            const ch = byId[en.target.id];
+            if (ch) { ch.classList.add('active'); ch.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); }
+          }
+        });
+      }, { rootMargin: '-30% 0px -55% 0px' });
+      ids.forEach(id => { const t = document.getElementById(id); if (t) io.observe(t); });
+    },
+
+    async loadTrainings() {
+      const box = document.getElementById('site-trainings');
+      if (!box) return;
+      try {
+        const from = RR.todayStr();
+        const to = RR.addDays(from, 14);
+        const q = '/api/trainings?from=' + from + '&to=' + to + (this.filterGroup ? '&groupId=' + encodeURIComponent(this.filterGroup) : '');
+        const data = await RR.Api.get(q);
+        this.trainings = data.trainings || [];
+        this.renderTrainings();
+      } catch (e) {
+        box.innerHTML = '<div class="card muted">Расписание временно недоступно. Попробуйте обновить страницу.</div>';
+      }
+    },
+
+    renderTrainings() {
+      const box = document.getElementById('site-trainings');
+      if (!box) return;
+      if (!this.trainings.length) {
+        box.innerHTML = '<div class="empty">' + RR.fightCard('Бойцы на отдыхе', '') + '<b style="margin-top:14px">Ближайших тренировок пока нет</b>Оставьте заявку — тренер предложит время ближайшей тренировки.<div class="mt16"><button type="button" class="btn btn-primary" data-act="book">Оставить заявку</button></div></div>';
+        RR.initFighters(box);
+        return;
+      }
+      const byDay = {};
+      this.trainings.forEach(t => { (byDay[t.date] = byDay[t.date] || []).push(t); });
+      const t0 = RR.todayStr();
+      box.innerHTML = Object.keys(byDay).sort().map(date => {
+        const rows = byDay[date].map(t => trainingRow(t)).join('');
+        const when = date === t0 ? 'Сегодня' : (date === RR.addDays(t0, 1) ? 'Завтра' : RR.fmtDateFull(date));
+        return '<div class="day-head"><span class="dh-d">' + RR.esc(when) + '</span><span class="dh-w">' + RR.esc(RR.fmtDate(date)) + '</span></div>' + rows;
+      }).join('');
+    },
+
+    openDirection(id) {
+      const s = RR.state.site.settings;
+      const d = (s.directions || []).find(x => x.id === id);
+      if (!d) return;
+      const groups = (RR.state.site.groups || []).filter(g => !d.groupName || g.name === d.groupName || g.direction === d.name);
+      const grpHtml = groups.length
+        ? groups.map(g => '<div class="kv"><span class="k">Группа</span><span class="v">' + RR.esc(g.name) + ' · ' + RR.esc(g.ageCategory || '') + '</span></div>').join('')
+        : '';
+      RR.Modal.open({
+        title: d.name,
+        content:
+          '<div class="ann-photo"><img src="' + RR.esc(d.photo || '/assets/train1.jpg') + '" alt="" onerror="this.closest(\'.ann-photo\').style.display=\'none\'"></div>' +
+          '<p style="color:#dfe3e9">' + RR.esc(d.desc || '') + '</p>' +
+          '<div class="mt16">' + grpHtml +
+          '<div class="kv"><span class="k">Тренер</span><span class="v">' + RR.esc(s.coachName || 'Роман Рудой') + '</span></div></div>' +
+          '<div style="margin-top:18px">' + RR.fightCard('В работе', 'стойка · удар · защита') + '</div>',
+        footer: '<button type="button" class="btn btn-primary" id="dir-book">Записаться на это направление</button>',
+        onOpen(entry) {
+          entry.footEl.querySelector('#dir-book').addEventListener('click', () => {
+            RR.Booking.open({ direction: d });
+          });
+        },
+      });
+    },
+  };
+
+  /* ================= BOOKING WIZARD ================= */
+  RR.Booking = {
+    w: null,
+    open(opts) {
+      opts = opts || {};
+      const s = RR.state.site ? RR.state.site.settings : {};
+      const u = RR.state.user;
+      this.w = {
+        direction: opts.direction ? { id: opts.direction.id, name: opts.direction.name, groupName: opts.direction.groupName || '' } : null,
+        groupId: opts.groupId || '',
+        trainingId: opts.trainingId || '',
+        name: u ? (u.name || '') : '',
+        phone: u ? (u.phone || '') : '',
+        email: u ? (u.email || '') : '',
+        birthDate: u ? (u.birthDate || '') : '',
+        experience: '', comment: '',
+        parentName: '', parentPhone: '',
+        clientToken: (crypto.randomUUID ? crypto.randomUUID() : 'tok-' + Date.now() + '-' + Math.random()),
+        trainingsCache: {},
+      };
+      const startStep = opts.trainingId ? 'datetime' : (opts.direction ? 'group' : 'direction');
+      this['step_' + startStep](opts);
+    },
+
+    _groupsForDirection(w) {
+      const groups = (RR.state.site && RR.state.site.groups) || [];
+      if (!w.direction) return groups;
+      let list = groups.filter(g => g.direction === w.direction.name || (w.direction.groupName && g.name === w.direction.groupName));
+      return list.length ? list : groups;
+    },
+
+    step_direction() {
+      const s = RR.state.site.settings;
+      const dirs = (s.directions || []).slice();
+      const w = this.w;
+      const html = '<p class="muted small mb12">Шаг 1 из 6 · Выберите направление. Тренер подтвердит группу и время после заявки.</p>' +
+        dirs.map(d =>
+          '<button type="button" class="optcard' + (w.direction && w.direction.id === d.id ? ' sel' : '') + '" data-dir="' + RR.esc(d.id) + '">' +
+          '<span style="width:46px;height:46px;border-radius:12px;overflow:hidden;flex:none"><img src="' + RR.esc(d.photo || '/assets/train1.jpg') + '" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display=\'none\'"></span>' +
+          '<span class="oc-main"><span class="oc-t">' + RR.esc(d.name) + '</span>' +
+          (d.groupName ? '<span class="oc-s" style="display:block">' + RR.esc(d.groupName) + '</span>' : '') + '</span>' +
+          '<span class="oc-check">' + ICON.check + '</span></button>').join('') +
+        '<div class="mt8">' + RR.fightCard('Перед боем', 'выберите направление') + '</div>';
+      RR.Modal.open({
+        title: 'Запись на тренировку',
+        content: html,
+        onOpen(entry) {
+          RR.initFighters(entry.panel);
+          RR.qsa('[data-dir]', entry.panel).forEach(btn => {
+            btn.addEventListener('click', () => {
+              const d = dirs.find(x => x.id === btn.getAttribute('data-dir'));
+              if (!d) return;
+              w.direction = { id: d.id, name: d.name, groupName: d.groupName || '' };
+              w.groupId = ''; w.trainingId = '';
+              RR.Booking.step_group();
+            });
+          });
+        },
+        onClose() { RR.stopFighters(); },
+      });
+    },
+
+    step_group() {
+      const w = this.w;
+      const groups = this._groupsForDirection(w);
+      const html = '<p class="muted small mb12">Шаг 2 из 6 · Группа для направления «' + RR.esc(w.direction ? w.direction.name : '') + '». Позже тренер может предложить другую.</p>' +
+        groups.map(g => {
+          const free = g.maxMembers - (g.membersCount || 0);
+          return '<button type="button" class="optcard' + (w.groupId === g.id ? ' sel' : '') + '" data-grp="' + RR.esc(g.id) + '">' +
+            '<span class="oc-main"><span class="oc-t">' + RR.esc(g.name) + '</span>' +
+            '<span class="oc-s" style="display:block">' + RR.esc(g.ageCategory || '') + (g.level ? ' · ' + RR.esc(g.level) : '') + '</span>' +
+            '<span class="oc-s" style="display:block">' + (g.price ? 'Занятия: ' + RR.money(g.price) + ' · ' : '') + 'мест в группе: ' + Math.max(0, free) + ' из ' + g.maxMembers + '</span></span>' +
+            '<span class="oc-check">' + ICON.check + '</span></button>';
+        }).join('') +
+        '<button type="button" class="optcard" data-grp=""><span class="oc-main"><span class="oc-t">Пока без группы</span><span class="oc-s" style="display:block">Тренер подберёт группу под ваш уровень и возраст</span></span><span class="oc-check">' + ICON.check + '</span></button>';
+      RR.Modal.open({
+        title: 'Выбор группы',
+        content: html,
+        onOpen(entry) {
+          RR.qsa('[data-grp]', entry.panel).forEach(btn => {
+            btn.addEventListener('click', () => {
+              w.groupId = btn.getAttribute('data-grp') || '';
+              w.trainingId = '';
+              RR.Booking.step_datetime();
+            });
+          });
+        },
+      });
+    },
+
+    async step_datetime() {
+      const w = this.w;
+      const entry = RR.Modal.open({
+        title: 'Дата и время',
+        content: '<p class="muted small mb12">Шаг 3 из 6 · Ближайшие две недели по выбранной группе.</p><div id="bk-dates"><div class="skel" style="height:70px;margin-bottom:10px"></div><div class="skel" style="height:70px;margin-bottom:10px"></div></div>',
+      });
+      const box = entry.bodyEl.querySelector('#bk-dates');
+      const renderList = (list) => {
+        let html = '';
+        if (list.length) {
+          const byDay = {};
+          list.forEach(t => { (byDay[t.date] = byDay[t.date] || []).push(t); });
+          const t0 = RR.todayStr();
+          html = Object.keys(byDay).sort().map(date => {
+            const when = date === t0 ? 'Сегодня' : (date === RR.addDays(t0, 1) ? 'Завтра' : RR.fmtDateFull(date));
+            return '<div class="day-head"><span class="dh-d">' + RR.esc(when) + '</span></div>' + byDay[date].map(t => {
+              const full = t.freePlaces <= 0;
+              return '<button type="button" class="optcard' + (w.trainingId === t.id ? ' sel' : '') + '" data-tr="' + RR.esc(t.id) + '"' + (full ? ' disabled' : '') + '>' +
+                '<span class="oc-main"><span class="oc-t">' + RR.esc(t.timeStart) + (t.timeEnd ? '–' + RR.esc(t.timeEnd) : '') + ' · ' + RR.esc(t.groupName) + '</span>' +
+                '<span class="oc-s" style="display:block">' + (full ? 'мест нет' : 'свободных мест: ' + t.freePlaces) + '</span></span>' +
+                '<span class="oc-check">' + ICON.check + '</span></button>';
+            }).join('');
+          }).join('');
+        } else {
+          html = '<div class="card muted">На ближайшие две недели тренировок этой группы не видно. Выберите «Без конкретной даты» ниже — тренер напишет ближайшее время.</div>';
+        }
+        html += '<button type="button" class="optcard mt8" data-tr=""><span class="oc-main"><span class="oc-t">Без конкретной даты</span><span class="oc-s" style="display:block">Тренер предложит удобное время после заявки</span></span><span class="oc-check">' + ICON.check + '</span></button>';
+        box.innerHTML = html;
+        RR.qsa('[data-tr]', box).forEach(btn => {
+          btn.addEventListener('click', () => {
+            w.trainingId = btn.getAttribute('data-tr') || '';
+            RR.Booking.step_contacts();
+          });
+        });
+      };
+      try {
+        const from = RR.todayStr();
+        const to = RR.addDays(from, 14);
+        let q = '/api/trainings?from=' + from + '&to=' + to;
+        if (w.groupId) q += '&groupId=' + encodeURIComponent(w.groupId);
+        const data = await RR.Api.get(q);
+        w.trainingsCache.list = data.trainings || [];
+        renderList(data.trainings || []);
+      } catch (e) {
+        box.innerHTML = '<div class="card muted">Не удалось загрузить расписание. Можно продолжить без даты — тренер подберёт время.</div>' +
+          '<button type="button" class="optcard mt8" id="bk-nodate"><span class="oc-main"><span class="oc-t">Без конкретной даты</span></span><span class="oc-check">' + ICON.check + '</span></button>';
+        const b = box.querySelector('#bk-nodate');
+        if (b) b.addEventListener('click', () => { w.trainingId = ''; RR.Booking.step_contacts(); });
+      }
+    },
+
+    step_contacts() {
+      const w = this.w;
+      const logged = !!RR.state.user;
+      const html =
+        '<p class="muted small mb12">Шаг 4 из 6 · Как с вами связаться? Тренер подтвердит запись по телефону.' + (logged ? ' Данные подставлены из вашего кабинета.' : '') + '</p>' +
+        '<form class="form" id="bk-f1" novalidate>' +
+          '<div class="field"><label for="bk-name">Ваше имя</label><input class="inp" id="bk-name" type="text" autocomplete="name" placeholder="Имя и фамилия" value="' + RR.esc(w.name) + '"></div>' +
+          '<div class="field"><label for="bk-phone">Телефон</label><input class="inp" id="bk-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 ___ ___-__-__" value="' + RR.esc(w.phone) + '"><div class="hint">На этот номер придёт подтверждение записи</div></div>' +
+          '<div class="field"><label for="bk-email">Почта <span style="text-transform:none;letter-spacing:0">(необязательно)</span></label><input class="inp" id="bk-email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.ru" value="' + RR.esc(w.email) + '"><div class="hint">Нужна, чтобы позже войти в кабинет участника</div></div>' +
+          '<div class="err-t hide" id="bk-e1"></div>' +
+        '</form>';
+      RR.Modal.open({
+        title: 'Ваши контакты',
+        content: html,
+        footer: '<button type="button" class="btn btn-ghost auto" data-mback2>Назад</button><button type="button" class="btn btn-primary" id="bk-next1">Далее</button>',
+        onOpen(entry) {
+          const phoneInp = entry.bodyEl.querySelector('#bk-phone');
+          phoneInp.addEventListener('input', () => { phoneInp.value = RR.fmtPhoneLive(phoneInp.value); });
+          phoneInp.addEventListener('blur', () => { phoneInp.value = RR.fmtPhoneLive(phoneInp.value); });
+          entry.footEl.querySelector('[data-mback2]').addEventListener('click', () => RR.Modal.closeTop());
+          entry.footEl.querySelector('#bk-next1').addEventListener('click', () => {
+            const name = entry.bodyEl.querySelector('#bk-name').value.trim();
+            const phone = entry.bodyEl.querySelector('#bk-phone').value.trim();
+            const email = entry.bodyEl.querySelector('#bk-email').value.trim();
+            const errEl = entry.bodyEl.querySelector('#bk-e1');
+            const digits = phone.replace(/\D/g, '');
+            if (name.length < 2) { errEl.textContent = 'Укажите имя.'; errEl.classList.remove('hide'); return; }
+            if (digits.length < 10) { errEl.textContent = 'Проверьте телефон — нужно 10–11 цифр.'; errEl.classList.remove('hide'); return; }
+            if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { errEl.textContent = 'Проверьте адрес почты.'; errEl.classList.remove('hide'); return; }
+            w.name = name; w.phone = phone; w.email = email;
+            RR.Booking.step_age();
+          });
+        },
+      });
+    },
+
+    step_age() {
+      const w = this.w;
+      const html =
+        '<p class="muted small mb12">Шаг 5 из 6 · Возраст нужен, чтобы подобрать группу. Для учеников младше 18 лет потребуется контакт родителя.</p>' +
+        '<form class="form" id="bk-f2" novalidate>' +
+          '<div class="field"><label for="bk-birth">Дата рождения</label><input class="inp" id="bk-birth" type="date" value="' + RR.esc(w.birthDate) + '"></div>' +
+          '<div id="bk-parent" class="hide">' +
+            '<div class="card" style="border-color:rgba(229,72,77,.35)">' +
+            '<b style="font-size:14px">Контакт родителя или представителя</b>' +
+            '<p class="muted small mt8">Для несовершеннолетних запись оформляет родитель или законный представитель.</p>' +
+            '<div class="field mt12"><label for="bk-pname">Имя родителя / представителя</label><input class="inp" id="bk-pname" type="text" placeholder="Имя и фамилия" value="' + RR.esc(w.parentName) + '"></div>' +
+            '<div class="field mt12"><label for="bk-pphone">Телефон родителя</label><input class="inp" id="bk-pphone" type="tel" inputmode="tel" placeholder="+7 ___ ___-__-__" value="' + RR.esc(w.parentPhone) + '"></div>' +
+            '<label class="checkrow mt8"><input type="checkbox" id="bk-pconsent"><span>Я подтверждаю, что я — родитель или законный представитель, и согласен на обработку персональных данных ученика.</span></label>' +
+            '</div></div>' +
+          '<div class="err-t hide" id="bk-e2"></div>' +
+        '</form>';
+      RR.Modal.open({
+        title: 'Возраст ученика',
+        content: html,
+        footer: '<button type="button" class="btn btn-ghost auto" data-mback2>Назад</button><button type="button" class="btn btn-primary" id="bk-next2">Далее</button>',
+        onOpen(entry) {
+          const birth = entry.bodyEl.querySelector('#bk-birth');
+          const parentBlock = entry.bodyEl.querySelector('#bk-parent');
+          const upd = () => {
+            const age = RR._ageFrom(birth.value);
+            parentBlock.classList.toggle('hide', !(age !== null && age < 18));
+          };
+          birth.addEventListener('change', upd); birth.addEventListener('input', upd); upd();
+          const pp = entry.bodyEl.querySelector('#bk-pphone');
+          if (pp) pp.addEventListener('input', () => { pp.value = RR.fmtPhoneLive(pp.value); });
+          entry.footEl.querySelector('[data-mback2]').addEventListener('click', () => RR.Modal.closeTop());
+          entry.footEl.querySelector('#bk-next2').addEventListener('click', () => {
+            const errEl = entry.bodyEl.querySelector('#bk-e2');
+            const fail = (m) => { errEl.textContent = m; errEl.classList.remove('hide'); };
+            if (!birth.value || isNaN(Date.parse(birth.value))) return fail('Укажите дату рождения.');
+            const age = RR._ageFrom(birth.value);
+            if (age !== null && age < 18) {
+              const pn = entry.bodyEl.querySelector('#bk-pname').value.trim();
+              const pp2 = entry.bodyEl.querySelector('#bk-pphone').value.replace(/\D/g, '');
+              const pc = entry.bodyEl.querySelector('#bk-pconsent').checked;
+              if (pn.length < 2 || pp2.length < 10) return fail('Укажите имя и телефон родителя или представителя.');
+              if (!pc) return fail('Нужно согласие родителя на обработку данных.');
+              w.parentName = pn; w.parentPhone = entry.bodyEl.querySelector('#bk-pphone').value.trim();
+            } else { w.parentName = ''; w.parentPhone = ''; }
+            w.birthDate = birth.value;
+            RR.Booking.step_experience();
+          });
+        },
+      });
+    },
+
+    step_experience() {
+      const w = this.w;
+      const html =
+        '<p class="muted small mb12">Шаг 6 из 6 · Пара слов о себе — так тренер точнее подберёт группу.</p>' +
+        '<form class="form" id="bk-f3" novalidate>' +
+          '<div class="field"><label for="bk-exp">Опыт занятий</label>' +
+          '<select class="inp" id="bk-exp">' +
+            '<option value="">Выберите…</option>' +
+            '<option' + (w.experience === 'Нет опыта' ? ' selected' : '') + '>Нет опыта</option>' +
+            '<option' + (w.experience === 'Занимался раньше' ? ' selected' : '') + '>Занимался раньше</option>' +
+            '<option' + (w.experience === 'Есть спортивная подготовка' ? ' selected' : '') + '>Есть спортивная подготовка</option>' +
+          '</select></div>' +
+          '<div class="field"><label for="bk-comment">Комментарий тренеру <span style="text-transform:none;letter-spacing:0">(необязательно)</span></label>' +
+          '<textarea class="inp" id="bk-comment" placeholder="Цель занятий, пожелания по времени, вопросы…">' + RR.esc(w.comment) + '</textarea></div>' +
+          '<div class="err-t hide" id="bk-e3"></div>' +
+        '</form>';
+      RR.Modal.open({
+        title: 'Опыт и комментарий',
+        content: html,
+        footer: '<button type="button" class="btn btn-ghost auto" data-mback2>Назад</button><button type="button" class="btn btn-primary" id="bk-next3">К подтверждению</button>',
+        onOpen(entry) {
+          entry.footEl.querySelector('[data-mback2]').addEventListener('click', () => RR.Modal.closeTop());
+          entry.footEl.querySelector('#bk-next3').addEventListener('click', () => {
+            w.experience = entry.bodyEl.querySelector('#bk-exp').value;
+            w.comment = entry.bodyEl.querySelector('#bk-comment').value.trim();
+            RR.Booking.step_confirm();
+          });
+        },
+      });
+    },
+
+    step_confirm() {
+      const w = this.w;
+      const groups = (RR.state.site && RR.state.site.groups) || [];
+      const grp = groups.find(g => g.id === w.groupId);
+      let tr = null;
+      if (w.trainingId) {
+        const cached = (w.trainingsCache && w.trainingsCache.list) || [];
+        tr = cached.find(t => t.id === w.trainingId) || (RR.Site.trainings || []).find(t => t.id === w.trainingId) || null;
+        if (!tr && RR.state.siteTrainings) tr = RR.state.siteTrainings.find(t => t.id === w.trainingId);
+      }
+      const age = RR._ageFrom(w.birthDate);
+      const kv = (k, v) => v ? '<div class="kv"><span class="k">' + RR.esc(k) + '</span><span class="v">' + RR.esc(v) + '</span></div>' : '';
+      const html =
+        '<p class="muted small mb12">Проверьте заявку. После отправки тренер подтвердит её вручную и свяжется с вами.</p>' +
+        '<div class="card">' +
+          kv('Направление', w.direction ? w.direction.name : '') +
+          kv('Группа', grp ? grp.name : 'Подберёт тренер') +
+          (tr ? kv('Тренировка', RR.fmtDateFull(tr.date) + ' · ' + tr.timeStart) : kv('Тренировка', 'Без конкретной даты')) +
+          kv('Имя', w.name) +
+          kv('Телефон', w.phone) +
+          kv('Почта', w.email) +
+          kv('Дата рождения', w.birthDate ? RR.fmtDateFull(w.birthDate) + (age !== null ? ' (' + age + ' лет)' : '') : '') +
+          kv('Опыт', w.experience) +
+          (age !== null && age < 18 ? kv('Родитель', w.parentName + ' · ' + w.parentPhone) : '') +
+          kv('Комментарий', w.comment) +
+        '</div>' +
+        '<label class="checkrow mt16"><input type="checkbox" id="bk-agree"><span>Я соглашаюсь с обработкой персональных данных и политикой конфиденциальности секции.</span></label>' +
+        '<div class="err-t hide" id="bk-e4"></div>' +
+        '<div class="mt12">' + RR.fightCard('Почти на тренировке', 'осталось подтвердить') + '</div>';
+      RR.Modal.open({
+        title: 'Подтверждение записи',
+        content: html,
+        footer: '<button type="button" class="btn btn-ghost auto" data-mback2>Назад</button><button type="button" class="btn btn-primary" id="bk-submit">Отправить заявку</button>',
+        onOpen(entry) {
+          RR.initFighters(entry.panel);
+          entry.footEl.querySelector('[data-mback2]').addEventListener('click', () => RR.Modal.closeTop());
+          const submitBtn = entry.footEl.querySelector('#bk-submit');
+          submitBtn.addEventListener('click', async () => {
+            const errEl = entry.bodyEl.querySelector('#bk-e4');
+            const fail = (m) => { errEl.textContent = m; errEl.classList.remove('hide'); };
+            if (!entry.bodyEl.querySelector('#bk-agree').checked) return fail('Подтвердите согласие на обработку данных.');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spin"></span>';
+            try {
+              const res = await RR.Api.post('/api/bookings', {
+                clientToken: w.clientToken,
+                name: w.name, phone: w.phone, email: w.email,
+                birthDate: w.birthDate, experience: w.experience, comment: w.comment,
+                parentName: w.parentName, parentPhone: w.parentPhone,
+                consent: true,
+                direction: w.direction ? w.direction.name : '',
+                groupId: w.groupId, trainingId: w.trainingId,
+              });
+              RR.Booking._success(res.booking, tr);
+            } catch (e) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'Отправить заявку';
+              fail(RR.errText(e));
+            }
+          });
+        },
+        onClose() { RR.stopFighters(); },
+      });
+    },
+
+    _success(booking, tr) {
+      RR.Modal.closeAll();
+      const logged = !!RR.state.user;
+      const when = tr ? (RR.fmtDateFull(tr.date) + ' в ' + tr.timeStart) : 'тренер предложит время';
+      RR.Modal.open({
+        title: 'Заявка отправлена',
+        content:
+          '<div class="center"><div class="success-ic">' + ICON.check + '</div>' +
+          '<h3 style="font-size:19px;font-weight:900">Заявка № ' + RR.esc((booking.id || '').slice(-4).toUpperCase()) + '</h3>' +
+          '<p class="muted mt8">Тренер рассмотрит заявку и подтвердит запись.<br>Тренировка: <b style="color:var(--text)">' + RR.esc(when) + '</b></p></div>' +
+          '<div class="card mt16">' +
+            '<div class="kv"><span class="k">Имя</span><span class="v">' + RR.esc(booking.name) + '</span></div>' +
+            '<div class="kv"><span class="k">Статус</span><span class="v">' + RR.esc(RR.STATUS_LABEL[booking.status] || booking.status) + '</span></div>' +
+            '<div class="kv"><span class="k">Телефон для связи</span><span class="v">' + RR.esc(booking.phone) + '</span></div>' +
+          '</div>' +
+          '<p class="muted small mt12 center">Когда тренер подтвердит заявку, ученик получит доступ в кабинет участника по телефону или почте — временный пароль выдаст тренер.</p>',
+        footer: logged
+          ? '<button type="button" class="btn btn-ghost auto" id="bk-done2">Закрыть</button><button type="button" class="btn btn-primary" id="bk-tocab">Мои заявки</button>'
+          : '<button type="button" class="btn btn-primary" id="bk-done">Отлично</button>',
+        onOpen(entry) {
+          const done = entry.footEl.querySelector('#bk-done');
+          if (done) done.addEventListener('click', () => RR.Modal.closeAll());
+          const d2 = entry.footEl.querySelector('#bk-done2');
+          if (d2) d2.addEventListener('click', () => RR.Modal.closeAll());
+          const tocab = entry.footEl.querySelector('#bk-tocab');
+          if (tocab) tocab.addEventListener('click', async () => {
+            RR.Modal.closeAll();
+            if (typeof RR.Student !== 'undefined') { RR.Student.show('trainings'); }
+          });
+        },
+      });
+      RR.toast('Заявка отправлена тренеру');
+      if (RR.state.user && RR.state.user.role === 'student' && typeof RR.Student !== 'undefined' && RR.Student.refresh) RR.Student.refresh();
+      if (typeof RR.Site !== 'undefined' && RR.Site.loadTrainings) RR.Site.loadTrainings();
+    },
+  };
+
+  RR._ageFrom = function (birthDate) {
+    if (!birthDate || !/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return null;
+    const b = new Date(birthDate + 'T12:00:00'); if (isNaN(b)) return null;
+    const r = new Date();
+    let age = r.getFullYear() - b.getFullYear();
+    const m = r.getMonth() - b.getMonth();
+    if (m < 0 || (m === 0 && r.getDate() < b.getDate())) age--;
+    return age;
+  };
+
+  /* global site click delegation (bound once by app boot) */
+  RR.Site.bindGlobal = function () {
+    document.addEventListener('click', (e) => {
+      const goto = e.target.closest('[data-goto]');
+      if (goto) {
+        const id = goto.getAttribute('data-goto');
+        const t = document.getElementById(id);
+        if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        RR.qsa('#chipnav .chip').forEach(c => c.classList.toggle('active', c === goto));
+        return;
+      }
+      const dir = e.target.closest('[data-dir-open]');
+      if (dir) { RR.Site.openDirection(dir.getAttribute('data-dir-open')); return; }
+      const tf = e.target.closest('[data-tfilter]');
+      if (tf) {
+        RR.Site.filterGroup = tf.getAttribute('data-tfilter') || '';
+        RR.qsa('[data-tfilter]').forEach(b => b.classList.toggle('active', b === tf));
+        RR.Site.loadTrainings();
+        return;
+      }
+      const tb = e.target.closest('[data-train-book]');
+      if (tb && !tb.disabled) {
+        const id = tb.getAttribute('data-train-book');
+        const t = (RR.Site.trainings || []).find(x => x.id === id);
+        if (!t) return;
+        const groups = (RR.state.site.groups || []);
+        const grp = groups.find(g => g.id === t.groupId);
+        const dirs = RR.state.site.settings.directions || [];
+        const dirFound = dirs.find(d => d.name === t.direction || d.groupName === t.groupName) || null;
+        RR.state.siteTrainings = RR.Site.trainings;
+        RR.Booking.open({
+          direction: dirFound ? { id: dirFound.id, name: dirFound.name, groupName: dirFound.groupName } : { id: '', name: t.direction || '', groupName: t.groupName || '' },
+          groupId: t.groupId,
+          trainingId: t.id,
+        });
+        return;
+      }
+    });
+  };
+})();

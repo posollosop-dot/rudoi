@@ -1,0 +1,8 @@
+{
+  "name": "rudoy-handfight",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Рукопашный бой · Роман Рудой — секция, запись на тренировки, кабинеты ученика и владельца",
+  "scripts": { "start": "node local-server.js" },
+  "engines": { "node": "22.x" }
+}
