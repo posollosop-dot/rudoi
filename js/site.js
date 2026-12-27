@@ -110,7 +110,7 @@
 
       el.innerHTML =
         '<header class="topbar"><div class="brand">' + RR.logoSvg() +
-          '<div><div class="brand-name">Рудой<span class="bn-sec"> · ' + RR.esc(s.sectionName || 'Рукопашный бой') + '</span></div><div class="brand-sub">секция единоборств</div></div></div>' +
+          '<div><div class="brand-name">Рудой<span class="bn-sec"> · ' + RR.esc(s.sectionName || 'Смешанные единоборства') + '</span></div><div class="brand-sub">секция единоборств</div></div></div>' +
           '<nav class="topnav" id="topnav">' +
             '<button type="button" data-goto="about">О секции</button>' +
             '<button type="button" data-goto="dirs">Направления</button>' +
@@ -126,7 +126,7 @@
           '<div class="hero-shade"></div>' +
           '<div class="hero-content">' +
             '<span class="hero-kicker"><i></i>Идёт набор в группы</span>' +
-            '<h1 class="hero-title"><span class="thin">Секция</span>' + RR.esc(s.heroTitle || 'РУКОПАШНЫЙ БОЙ') + '</h1>' +
+            '<h1 class="hero-title"><span class="thin">Секция</span>' + RR.esc(s.heroTitle || 'СМЕШАННЫЕ ЕДИНОБОРСТВА') + '</h1>' +
             '<p class="hero-sub">' + RR.esc(s.heroSubtitle || '') + '</p>' +
             '<div class="hero-cta">' +
               '<button type="button" class="btn btn-primary" data-act="book">ЗАПИСАТЬСЯ НА ТРЕНИРОВКУ</button>' +
@@ -135,7 +135,7 @@
             '<div class="hero-next" id="hero-next"></div>' +
           '</div></section>' +
 
-        '<div style="padding:18px 14px 0">' + RR.fightCard('Спарринг в зале', 'коснитесь — бой ускорится') + '</div>' +
+        '<div style="padding:18px 14px 0">' + RR.fightCard('ММА в зале', 'коснитесь — бой ускорится') + '</div>' +
 
         '<nav class="chipnav" id="chipnav">' +
           '<button type="button" class="chip" data-goto="about">О секции</button>' +
@@ -198,7 +198,7 @@
           '<div class="gal-row"><img src="/assets/train2.jpg" alt="Тренировка" loading="lazy"><img src="/assets/train3.jpg" alt="Спарринг" loading="lazy"></div>' +
         '</section>' +
 
-        '<footer class="foot"><b>' + RR.esc(s.sectionName || 'Рукопашный бой') + ' · ' + RR.esc(s.coachName || 'Роман Рудой') + '</b><br><span>Запишитесь на первую тренировку — тренер подберёт группу под ваш уровень.</span></footer>';
+        '<footer class="foot"><b>' + RR.esc(s.sectionName || 'Смешанные единоборства') + ' · ' + RR.esc(s.coachName || 'Роман Рудой') + '</b><br><span>Запишитесь на первую тренировку — тренер подберёт группу под ваш уровень.</span></footer>';
 
       RR.initFighters(el);
       this.loadTrainings();

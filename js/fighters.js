@@ -187,6 +187,14 @@ const CFG_A = { dir: 1, baseX: 112, skin: '#d29a6b', skinDark: '#b57e52', hair: 
     fallen: { rot: -73, x: -32, lift: 2, torso: 6, aF1: -150, aF2: -42, aR1: 44, aR2: -24, lF1: -6, sF: 9, lR1: 15, sR: 11, headY: 4 },
     rising: { rot: -12, x: 10, torso: 24, headY: 9, aF1: -28, aF2: -58, aR1: -22, aR2: -68, lF1: -46, sF: 54, lR1: 30, sR: 34, lift: 6 },
     elbowIn: { x: 17, torso: 13, aF1: -44, aF2: -130, aR1: -54, aR2: -122, lF1: -40, sF: 36 },
+    /* MMA: low kick, clinch knee, takedown chain */
+    lowKick: { x: 14, torso: -10, lR1: -52, sR: 14, aF1: -42, aF2: -52, aR1: -54, aR2: -64, lF1: -18, sF: 22 },
+    knee: { x: 18, torso: 8, lift: 3, lF1: -80, sF: 92, aF1: -32, aF2: -46, aR1: -46, aR2: -66 },
+    clinch: { x: 24, torso: 15, headY: 6, aF1: -62, aF2: -98, aR1: -56, aR2: -106, lF1: -34, sF: 40, lR1: 25, sR: 28 },
+    shot: { x: 27, lift: 7, torso: 34, headY: 12, headX: -4, aF1: -50, aF2: -112, aR1: -42, aR2: -98, lF1: -52, sF: 66, lR1: 37, sR: 46 },
+    drive: { x: 46, torso: 32, headY: 10, aF1: -56, aF2: -120, aR1: -48, aR2: -104, lF1: -40, sF: 50, lR1: 31, sR: 38 },
+    topCtrl: { x: 44, torso: 46, headY: 8, aF1: -38, aF2: -88, aR1: -32, aR2: -74, lF1: -48, sF: 64, lR1: 22, sR: 42 },
+    sprawl: { x: -14, lift: 2, torso: 27, headY: 8, aF1: -28, aF2: -62, aR1: -24, aR2: -66, lF1: -14, sF: 26, lR1: 36, sR: 32 },
     reset: { x: 4, torso: 4, lF1: -30, sF: 38, lR1: 20, sR: 20 },
   };
   function S(A, B, dur, hold, ease) { return { A: POSE[A] || {}, B: POSE[B] || {}, dur: dur || 460, hold: hold || 300, ease: ease || 'io' }; }
@@ -200,10 +208,10 @@ const CFG_A = { dir: 1, baseX: 112, skin: '#d29a6b', skinDark: '#b57e52', hair: 
     [S('coil', 'guard', 440, 140), S('jab', 'block', 380, 130, 'out'), S('crossWind', 'block', 300, 80), S('cross', 'slip', 400, 180, 'out'), S('reset', 'elbowIn', 460, 200), S('guard', 'guard', 540, 360)],
     /* 3 — footwork exchange across the platform */
     [S('advance', 'retreat', 620, 160), S('jabHalf', 'blockLow', 380, 150), S('reset', 'cross', 400, 200, 'out'), S('retreat', 'advance', 620, 160), S('blockLow', 'jab', 380, 220, 'out'), S('guard', 'guard', 560, 420)],
-    /* 4 — rear kick vs high block, counter step-in */
-    [S('rearKickWind', 'guard', 420, 120), S('rearKick', 'block', 520, 260, 'out'), S('reset', 'elbowIn', 460, 220), S('retreat', 'guard', 520, 340)],
-    /* 5 — sweep: wind-up, sweeping leg, controlled fall, rise, bow */
-    [S('sweepWind', 'guard', 440, 140), S('sweepA', 'reset', 480, 220, 'out'), S('guard', 'fallen', 560, 820, 'in'), S('guard', 'rising', 640, 320), S('reset', 'reset', 540, 240), S('guard', 'guard', 560, 300), S('bow', 'bow', 760, 650)],
+    /* 4 — clinch knee, then low kick */
+    [S('clinch', 'blockLow', 480, 140), S('knee', 'blockLow', 420, 220, 'out'), S('reset', 'guard', 440, 140), S('coil', 'guard', 400, 110), S('lowKick', 'blockLow', 460, 240, 'out'), S('retreat', 'guard', 520, 340)],
+    /* 5 — takedown: level change, sprawl defence, drive, top control, rise, bow */
+    [S('coil', 'guard', 440, 120), S('shot', 'sprawl', 500, 170), S('drive', 'fallen', 540, 260, 'in'), S('topCtrl', 'fallen', 560, 720), S('topCtrl', 'rising', 620, 300), S('reset', 'reset', 540, 240), S('guard', 'guard', 560, 300), S('bow', 'bow', 760, 650)],
     /* 6 — full combination: jab-cross-front kick, defender retreats, counter */
     [S('coil', 'guard', 420, 120), S('jab', 'retreat', 380, 130, 'out'), S('cross', 'retreat', 380, 130, 'out'), S('frontKickWind', 'duck', 340, 90), S('frontKick', 'slip', 500, 280, 'out'), S('reset', 'advance', 480, 180), S('guard', 'jab', 400, 240, 'out'), S('guard', 'guard', 560, 460)],
   ];
@@ -221,7 +229,7 @@ const CFG_A = { dir: 1, baseX: 112, skin: '#d29a6b', skinDark: '#b57e52', hair: 
       this.svg = svg;
       svg.setAttribute('viewBox', '0 0 340 202');
       svg.setAttribute('role', 'img');
-      svg.setAttribute('aria-label', 'Анимация спарринга: двое бойцов');
+      svg.setAttribute('aria-label', 'Анимация тренировки ММА: двое бойцов');
       this.shadowA = el('ellipse', { class: 'shadow', cx: CFG_A.baseX, cy: GROUND + 7, rx: 48, ry: 6 }, svg);
       this.shadowB = el('ellipse', { class: 'shadow', cx: CFG_B.baseX, cy: GROUND + 7, rx: 48, ry: 6 }, svg);
       el('line', { x1: 18, y1: GROUND + 2, x2: 322, y2: GROUND + 2, stroke: 'rgba(255,255,255,.10)', 'stroke-width': 1.5, 'stroke-linecap': 'round' }, svg);
