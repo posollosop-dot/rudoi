@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MMA Scene — демонстрация скелетной анимации</title>
+<style>
+:root{--bg:#0b0c0f;--panel:#14161c;--panel2:#1b1e26;--line:#262a35;--text:#eef0f4;--muted:#9aa3b2;--muted2:#6b7382;--accent:#c81e2b;--accent2:#ff5560;--accent-dim:rgba(200,30,43,.14);--ok:#3ddc97}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;min-height:100dvh}
+.wrap{max-width:1320px;margin:0 auto;padding:18px 16px 40px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.logo{width:44px;height:44px;flex:none}
+h1{font-size:21px;font-weight:900;letter-spacing:.02em}
+.sub{color:var(--muted);font-size:13.5px;margin-top:2px}
+.badges{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+.badge{font-size:11.5px;font-weight:700;letter-spacing:.06em;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--muted)}
+.badge b{color:var(--ok)}
+.grid{display:grid;grid-template-columns:1fr 330px;gap:18px;align-items:start}
+.stage-card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:14px}
+#stage{width:100%;height:auto;display:block;border-radius:12px;cursor:pointer;touch-action:manipulation}
+.stage-hint{color:var(--muted);font-size:13px;margin-top:10px;text-align:center}
+.jnt{fill:#2fe6a8;stroke:#04231a;stroke-width:1.4;opacity:0}
+#stage.debug .jnt{opacity:1}
+.nameplate{fill:#9aa3b2;font-size:13px;font-weight:800;letter-spacing:3px;text-anchor:middle}
+.names-off .nameplate{display:none}
+.shadow{fill:rgba(0,0,0,.55)}
+.panel{display:flex;flex-direction:column;gap:14px}
+.psec{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.ptitle{font-size:11.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--muted2);margin-bottom:12px}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;padding:11px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-weight:700;font-size:14px;cursor:pointer}
+.seg button.on{background:var(--accent-dim);border-color:rgba(200,30,43,.5);color:#ffb3b8}
+.hint{color:var(--muted2);font-size:12.5px;line-height:1.45;margin-top:10px}
+.btngrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mbtn{padding:10px 8px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-weight:600;font-size:13px;cursor:pointer;text-align:left;transition:border-color .15s,background .15s}
+.mbtn:hover{border-color:rgba(255,85,96,.6)}
+.mbtn:active{background:var(--accent-dim)}
+.mbtn small{display:block;color:var(--muted2);font-weight:500;font-size:11px;margin-top:2px}
+.rowchk{display:flex;align-items:center;gap:10px;font-size:14px;padding:7px 0;cursor:pointer}
+.rowchk input{width:18px;height:18px;accent-color:var(--accent)}
+.sliderow{display:flex;align-items:center;gap:12px;margin-top:10px;font-size:14px;color:var(--muted)}
+.sliderow input{flex:1;accent-color:var(--accent)}
+.sliderow b{color:var(--text);min-width:44px;text-align:right}
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.statgrid>div{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.statgrid b{display:block;font-size:16px}
+.statgrid span{font-size:11px;color:var(--muted2);letter-spacing:.08em;text-transform:uppercase}
+.note ul{list-style:none;display:flex;flex-direction:column;gap:8px}
+.note li{font-size:12.5px;color:var(--muted);line-height:1.5;padding-left:16px;position:relative}
+.note li::before{content:"";position:absolute;left:0;top:8px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.note b{color:var(--text)}
+footer{color:var(--muted2);font-size:12.5px;margin-top:18px;line-height:1.6}
+@media(max-width:980px){.grid{grid-template-columns:1fr}.badges{margin-left:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect x="1" y="1" width="46" height="46" rx="12" fill="#c81e2b"/><path d="M10 38 L38 10" stroke="rgba(255,255,255,.28)" stroke-width="3" stroke-linecap="round"/><text x="24" y="34" font-size="27" font-weight="900" font-family="Arial, sans-serif" fill="#fff" text-anchor="middle">Р</text></svg>
+    <div>
+      <h1>MMA Scene — демонстрация</h1>
+      <div class="sub">Отдельная сцена с двумя бойцами для проверки перед интеграцией в главный экран Rudoi</div>
+    </div>
+    <div class="badges">
+      <span class="badge">SVG · костная иерархия FK</span>
+      <span class="badge">Клипы: ключи поз + easing</span>
+      <span class="badge">Рендер: <b id="fpsV2">— fps</b></span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div>
+      <div class="stage-card" id="stageCard">
+        <svg id="stage" viewBox="0 0 760 400" role="img" aria-label="Анимация тренировки ММА: двое бойцов">
+          <defs>
+            <pattern id="fence" width="24" height="24" patternUnits="userSpaceOnUse">
+              <path d="M0 24 L24 0 M0 0 L24 24" stroke="rgba(255,255,255,.06)" stroke-width="1.4" fill="none"/>
+            </pattern>
+            <radialGradient id="spot" cx="50%" cy="0%" r="85%">
+              <stop offset="0%" stop-color="#22252f"/><stop offset="100%" stop-color="#0e1014"/>
+            </radialGradient>
+          </defs>
+          <rect width="760" height="400" fill="url(#spot)"/>
+          <rect x="0" y="66" width="760" height="286" fill="url(#fence)"/>
+          <rect x="58" y="58" width="10" height="294" fill="#191c23" stroke="rgba(255,255,255,.09)"/>
+          <rect x="366" y="58" width="10" height="294" fill="#191c23" stroke="rgba(255,255,255,.09)"/>
+          <rect x="692" y="58" width="10" height="294" fill="#191c23" stroke="rgba(255,255,255,.09)"/>
+          <rect x="0" y="58" width="760" height="8" fill="#191c23" stroke="rgba(255,255,255,.07)"/>
+          <rect x="0" y="352" width="760" height="48" fill="#0c0e12"/>
+          <ellipse cx="380" cy="356" rx="340" ry="17" fill="rgba(255,255,255,.05)"/>
+          <line x1="18" y1="352" x2="742" y2="352" stroke="rgba(255,255,255,.16)" stroke-width="1.6"/>
+          <g id="dyn"></g>
+        </svg>
+        <div class="stage-hint">Кликните по левой или правой половине сцены — соответствующий боец атакует. Панель справа переключает анимации.</div>
+      </div>
+      <footer>Честный технический статус: движок — собственная библиотека костей (прямая кинематика, вложенные трансформации суставов) и клипов из ключевых поз с фазами подготовки и восстановления. Это не CSS-трансформации «наугад» и не заявленные неподключённые инструменты: Rive и Spine требуют редакторов с экспортом, которых в среде нет; Blender в окружении отсутствует; Three.js доступен, но для плоских векторных бойцов преимущества не даёт. Концепты персонажей сгенерированы моделью изображений и сохранены в папке <b>concepts/</b> — финальные персонажи отрисованы вектором по тем же пропорциям и цветам.</footer>
+    </div>
+
+    <aside class="panel">
+      <div class="psec">
+        <div class="ptitle">Боец-атакующий</div>
+        <div class="seg" id="actorSeg">
+          <button type="button" data-actor="A" class="on">Тёмный · A</button>
+          <button type="button" data-actor="B">Светлый · B</button>
+        </div>
+        <p class="hint">Кнопки «действия» исполняет выбранный боец; кнопки защиты — выбранный боец защищается и контратакует.</p>
+      </div>
+      <div class="psec"><div class="ptitle">Действия</div><div class="btngrid" id="movesGrid"></div></div>
+      <div class="psec"><div class="ptitle">Комбинации</div><div class="btngrid" id="comboGrid"></div></div>
+      <div class="psec">
+        <div class="ptitle">Параметры</div>
+        <label class="rowchk"><input type="checkbox" id="autoChk" checked> Автодемо: цикл комбинаций</label>
+        <label class="rowchk"><input type="checkbox" id="skelChk"> Скелет: показывать суставы</label>
+        <label class="rowchk"><input type="checkbox" id="nameChk" checked> Подписи бойцов</label>
+        <div class="sliderow"><span>Скорость</span><input type="range" id="speedR" min="50" max="175" value="100"><b id="speedV">100%</b></div>
+        <div class="statgrid">
+          <div><b id="fpsV">—</b><span>кадров/с</span></div>
+          <div><b id="stateV">стойка</b><span>состояние</span></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+'use strict';
+const NS = 'http://www.w3.org/2000/svg';
+const REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+%%GUARD%%
+
+%%BUILDERS%%
+
+%%CFG%%
+CFG_A.baseX = 295; CFG_B.baseX = 472;
+
+%%POSE%%
+
+Object.assign(POSE, {
+  hook: { x: 26, torso: 14, headY: 5, aF1: -58, aF2: -108, aR1: -40, aR2: -96, lF1: -36, sF: 30, lift: 2 },
+  checkKick: { x: -4, torso: 6, lift: 2, lF1: -34, sF: 76, aF1: -44, aF2: -80, aR1: -34, aR2: -92 },
+  pivot: { x: -8, torso: -8, headY: 3, lF1: -46, sF: 28, lR1: 32, sR: 16, aF1: -56, aF2: -70 },
+  circle: { x: -16, torso: 4, lF1: -20, sF: 34, lR1: 10, sR: 30 },
+  /* takedown chain tuned for the 177-unit demo distance (pose x/lift are applied BEFORE root rotation) */
+  tdDrive: { x: 64, lift: 14, torso: 40, headY: 10, headX: -4, aF1: -52, aF2: -118, aR1: -40, aR2: -100, lF1: -44, sF: 52, lR1: 34, sR: 44 },
+  tdTop: { x: 90, lift: 24, torso: 46, headY: 10, headX: -6, aF1: -30, aF2: -86, aR1: -68, aR2: -112, lF1: -48, sF: 64, lR1: 22, sR: 42 },
+  tdFallen: { rot: -78, x: 11, lift: 100, torso: 4, headY: 6, aF1: -150, aF2: -42, aR1: 44, aR2: -24, lF1: -6, sF: 9, lR1: 15, sR: 11 },
+  tdRising: { rot: -16, x: 16, lift: 8, torso: 26, headY: 9, aF1: -26, aF2: -56, aR1: -20, aR2: -66, lF1: -44, sF: 52, lR1: 28, sR: 32 },
+});
+
+const EASE = {
+  io: k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2,
+  in: k => k * k * k,
+  out: k => 1 - Math.pow(1 - k, 3),
+};
+function mergePose(p) { const out = { ...GUARD }; for (const k in p) out[k] = p[k]; return out; }
+const ST = (a, d, t, h, e, hit) => ({ a, d, t: t || 460, h: h || 260, e: e || 'io', hit: hit || 0 });
+
+const SEQS = {
+  jab:       { label: 'Джеб', steps: [ST('coil','guard',420,110), ST('jab','slip',380,280,'out',1), ST('reset','reset',480,200)] },
+  cross:     { label: 'Кросс', steps: [ST('crossWind','guard',380,100), ST('cross','block',420,300,'out',0.6), ST('reset','reset',480,200)] },
+  hook:      { label: 'Хук', steps: [ST('coil','guard',420,110), ST('hook','block',440,300,'out',1), ST('reset','reset',480,200)] },
+  lowkick:   { label: 'Лоу-кик', steps: [ST('coil','guard',400,110), ST('lowKick','checkKick',460,280,'out',0.7), ST('reset','reset',500,200)] },
+  knee:      { label: 'Колено в клинче', steps: [ST('clinch','blockLow',480,140), ST('knee','blockLow',420,260,'out',1), ST('reset','guard',460,200)] },
+  frontkick: { label: 'Фронт-кик', steps: [ST('frontKickWind','duck',380,100), ST('frontKick','slip',480,300,'out',0.8), ST('reset','reset',480,200)] },
+  clinch:    { label: 'Клинч', steps: [ST('clinch','blockLow',500,160), ST('elbowIn','block',460,280,'out',0.9), ST('retreat','guard',500,220)] },
+  takedown:  { label: 'Тейкдаун', steps: [ST('coil','guard',440,120), ST('shot','sprawl',520,180), ST('tdDrive','tdFallen',540,280,'in'), ST('tdTop','tdFallen',600,800), ST('tdTop','tdRising',640,320), ST('reset','reset',540,240), ST('guard','guard',560,260), ST('bow','bow',760,500)] },
+  slipCounter: { label: 'Слип + встречный', steps: [ST('jabWind','guard',380,100), ST('jab','slip',400,200,'out',0), ST('jabHalf','cross',420,280,'out',1), ST('reset','reset',480,200)] },
+  duckCounter: { label: 'Уклон вниз + джеб', steps: [ST('crossWind','guard',380,100), ST('cross','duck',420,200,'out',0), ST('reset','jab',400,260,'out',1), ST('reset','reset',480,200)] },
+  blockDef:  { label: 'Высокий блок', steps: [ST('coil','guard',400,110), ST('hook','block',440,300,'out',1), ST('reset','reset',480,200)] },
+  checkDef:  { label: 'Проверка лоу-кика', steps: [ST('coil','guard',400,110), ST('lowKick','checkKick',460,300,'out',0.7), ST('reset','reset',500,200)] },
+  stepOut:   { label: 'Отход', steps: [ST('advance','guard',440,120), ST('jab','retreat',400,240,'out',0), ST('reset','guard',480,200)] },
+  pivotDef:  { label: 'Пивот', steps: [ST('advance','guard',440,120), ST('jabHalf','pivot',420,260,'out',0), ST('reset','reset',480,200)] },
+  getup:     { label: 'Встать из партера', steps: [ST('tdTop','tdFallen',520,240), ST('tdTop','tdRising',660,340), ST('reset','reset',540,240), ST('guard','guard',560,260)] },
+  comboStrike: { label: 'Джеб–кросс–хук–лоу', steps: [ST('coil','guard',400,100), ST('jab','slip',360,140,'out',1), ST('cross','block',380,160,'out',0.8), ST('hook','block',400,200,'out',1), ST('lowKick','checkKick',440,260,'out',0.7), ST('reset','reset',480,200)] },
+  comboClinch: { label: 'Клинч: колено–локоть', steps: [ST('clinch','blockLow',460,130), ST('knee','blockLow',400,180,'out',1), ST('elbowIn','block',420,240,'out',1), ST('retreat','guard',500,240)] },
+  counter:   { label: 'Контратака', steps: [ST('coil','guard',400,110), ST('jab','slip',380,180,'out',0), ST('jabHalf','duck',400,160), ST('reset','cross',400,280,'out',1), ST('reset','reset',480,220)] },
+  footwork:  { label: 'Работа ног', steps: [ST('advance','retreat',600,160), ST('jabHalf','blockLow',380,180), ST('reset','cross',400,220,'out',0.6), ST('retreat','advance',600,160), ST('blockLow','jab',380,240,'out',0), ST('guard','guard',560,300)] },
+};
+
+/* ---------------- scene ---------------- */
+const GROUND = 352, S = 1.62;
+const svg = document.getElementById('stage');
+const dyn = document.getElementById('dyn');
+function dynEl(tag, attrs) { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); dyn.appendChild(n); return n; }
+const shadowA = dynEl('ellipse', { class: 'shadow', cx: CFG_A.baseX, cy: GROUND + 8, rx: 80, ry: 9 });
+const shadowB = dynEl('ellipse', { class: 'shadow', cx: CFG_B.baseX, cy: GROUND + 8, rx: 80, ry: 9 });
+const FA = buildFighter(dyn, CFG_A);
+const FB = buildFighter(dyn, CFG_B);
+function dot(g, cx, cy) { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', cx); c.setAttribute('cy', cy); c.setAttribute('r', 3); c.setAttribute('class', 'jnt'); g.appendChild(c); }
+[FA, FB].forEach(f => {
+  dot(f.torso, 0, -92); dot(f.head, 2, -142);
+  dot(f.aF, 0, 0); dot(f.aF2, 0, 0); dot(f.aF2, 0, 24);
+  dot(f.aR, 0, 0); dot(f.aR2, 0, 0); dot(f.aR2, 0, 24);
+  dot(f.lF, 0, 0); dot(f.sF, 0, 0); dot(f.sF, 0, 42);
+  dot(f.lR, 0, 0); dot(f.sR, 0, 0); dot(f.sR, 0, 42);
+});
+const nameA = dynEl('text', { class: 'nameplate', x: CFG_A.baseX, y: 394 }); nameA.textContent = 'БОЕЦ A · ТЁМНЫЙ';
+const nameB = dynEl('text', { class: 'nameplate', x: CFG_B.baseX, y: 394 }); nameB.textContent = 'БОЕЦ B · СВЕТЛЫЙ';
+
+function applyPose(f, p, bob, shadow, react) {
+  const lift = p.lift + (Math.abs(p.rot) < 3 ? bob : bob * 0.25);
+  f.root.setAttribute('transform',
+    `translate(${f.baseX} ${GROUND}) scale(${f.dir * S} ${S}) rotate(${(p.rot - react * 4).toFixed(2)} 0 0) translate(${p.x.toFixed(2)} ${lift.toFixed(2)})`);
+  f.torso.setAttribute('transform', `rotate(${(p.torso - react * 7).toFixed(2)} 0 -92)`);
+  f.head.setAttribute('transform', `translate(${(p.headX - react * 8).toFixed(2)} ${(p.headY + react * 3).toFixed(2)})`);
+  f.aF.setAttribute('transform', `translate(11 -136) rotate(${p.aF1.toFixed(2)})`);
+  f.aF2.setAttribute('transform', `translate(0 26) rotate(${p.aF2.toFixed(2)})`);
+  f.aR.setAttribute('transform', `translate(-5 -138) rotate(${p.aR1.toFixed(2)})`);
+  f.aR2.setAttribute('transform', `translate(0 26) rotate(${p.aR2.toFixed(2)})`);
+  f.lF.setAttribute('transform', `translate(7 -92) rotate(${p.lF1.toFixed(2)})`);
+  f.sF.setAttribute('transform', `translate(2 44) rotate(${p.sF.toFixed(2)})`);
+  f.lR.setAttribute('transform', `translate(-8 -92) rotate(${p.lR1.toFixed(2)})`);
+  f.sR.setAttribute('transform', `translate(2 44) rotate(${p.sR.toFixed(2)})`);
+  const r = Math.abs(p.rot) * Math.PI / 180;
+  const shift = f.dir * p.x * Math.cos(r) - f.dir * Math.sin(r) * 46;
+  shadow.setAttribute('cx', (f.baseX + shift * S).toFixed(1));
+  shadow.setAttribute('rx', ((48 + Math.sin(r) * 40) * S * 0.66).toFixed(1));
+  shadow.setAttribute('opacity', (0.9 - Math.sin(r) * 0.3).toFixed(2));
+}
+
+/* ---------------- engine ---------------- */
+const state = { actor: 'A', auto: true, speed: 1 };
+let curA = { ...GUARD }, curB = { ...GUARD };
+let fromA = { ...GUARD }, fromB = { ...GUARD }, toA = { ...GUARD }, toB = { ...GUARD };
+let seq = null, stepIdx = 0, phase = 'anim', timeNow = 0, stepStart = 0, holdStart = 0;
+let dur = 460, hold = 260, easeFn = EASE.io, hitPend = 0, defKey = 'B', hitDone = false;
+let reactA = 0, reactB = 0, idleSince = 0;
+let autoList = ['comboStrike', 'takedown', 'comboClinch', 'counter', 'footwork', 'jab', 'lowkick'];
+let autoIdx = 0, clickIdx = 0, fpsVal = 0;
+const CLICK_STRIKES = ['jab', 'cross', 'hook', 'lowkick', 'knee', 'frontkick'];
+const stateV = document.getElementById('stateV');
+
+function readout() {
+  if (!seq) { stateV.textContent = 'стойка'; return; }
+  const s = SEQS[seq.name];
+  stateV.textContent = (s ? s.label : seq.name) + ' · ' + (stepIdx + 1) + '/' + seq.def.steps.length;
+}
+function setupStep() {
+  const st = seq.def.steps[stepIdx];
+  const atk = mergePose(POSE[st.a] || {});
+  const def = mergePose(POSE[st.d] || {});
+  if (seq.attacker === 'A') { toA = atk; toB = def; defKey = 'B'; } else { toB = atk; toA = def; defKey = 'A'; }
+  fromA = { ...curA }; fromB = { ...curB };
+  dur = st.t; hold = st.h; easeFn = EASE[st.e] || EASE.io;
+  hitPend = st.hit || 0; hitDone = false;
+  stepStart = timeNow; phase = 'anim';
+  readout();
+}
+function playSeq(name, attacker) {
+  if (!SEQS[name]) return;
+  seq = { name, def: SEQS[name], attacker: attacker || state.actor };
+  stepIdx = 0;
+  if (REDUCED) {
+    const last = SEQS[name].steps[SEQS[name].steps.length - 1];
+    const atk = mergePose(POSE[last.a] || {}), def = mergePose(POSE[last.d] || {});
+    if (seq.attacker === 'A') { curA = atk; curB = def; } else { curB = atk; curA = def; }
+    seq = null; applyAll(0); readout(); return;
+  }
+  setupStep();
+}
+function endSeq() { seq = null; idleSince = timeNow; readout(); }
+function frameStep(dtRaw) {
+  timeNow += dtRaw * state.speed;
+  if (seq) {
+    if (phase === 'anim') {
+      const k = Math.min(1, Math.max(0, (timeNow - stepStart) / dur));
+      if (hitPend && !hitDone && k > 0.78) {
+        hitDone = true;
+        if (defKey === 'A') reactA = Math.max(reactA, hitPend); else reactB = Math.max(reactB, hitPend);
+      }
+      const e = easeFn(k);
+      for (const key of KEYS) {
+        curA[key] = fromA[key] + (toA[key] - fromA[key]) * e;
+        curB[key] = fromB[key] + (toB[key] - fromB[key]) * e;
+      }
+      if (k >= 1) { phase = 'hold'; holdStart = timeNow; }
+    } else if (timeNow - holdStart >= hold) {
+      stepIdx++;
+      if (stepIdx >= seq.def.steps.length) endSeq(); else setupStep();
+    }
+  } else if (state.auto && timeNow - idleSince > 750) {
+    const nm = autoList[autoIdx++ % autoList.length];
+    playSeq(nm, autoIdx % 2 ? 'B' : 'A');
+  }
+  const decay = Math.exp(-dtRaw * 0.007);
+  reactA *= decay; reactB *= decay;
+  if (reactA < 0.002) reactA = 0;
+  if (reactB < 0.002) reactB = 0;
+}
+function applyAll(t) {
+  const bobA = Math.sin(t / 290) * 1.7, bobB = Math.sin(t / 310 + 1.7) * 1.7;
+  applyPose(FA, curA, bobA, shadowA, reactA);
+  applyPose(FB, curB, bobB, shadowB, reactB);
+}
+
+/* ---------------- UI ---------------- */
+const MOVES = [
+  ['Джеб', 'jab', 'atk'], ['Кросс', 'cross', 'atk'], ['Хук', 'hook', 'atk'], ['Лоу-кик', 'lowkick', 'atk'],
+  ['Колено в клинче', 'knee', 'atk'], ['Фронт-кик', 'frontkick', 'atk'], ['Клинч', 'clinch', 'atk'], ['Тейкдаун', 'takedown', 'atk'],
+  ['Слип + встречный', 'slipCounter', 'def'], ['Уклон вниз', 'duckCounter', 'def'], ['Высокий блок', 'blockDef', 'def'], ['Проверка лоу-кика', 'checkDef', 'def'],
+  ['Отход', 'stepOut', 'def'], ['Пивот', 'pivotDef', 'def'], ['Встать из партера', 'getup', 'def'],
+];
+const COMBOS = [
+  ['Джеб–кросс–хук–лоу', 'comboStrike', 'atk'], ['Клинч: колено–локоть', 'comboClinch', 'atk'],
+  ['Тейкдаун целиком', 'takedown', 'atk'], ['Контратака', 'counter', 'def'], ['Работа ног', 'footwork', 'atk'],
+];
+function other(k) { return k === 'A' ? 'B' : 'A'; }
+function buildButtons(el, list) {
+  list.forEach(([label, name, mode]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'mbtn';
+    b.innerHTML = label + '<small>' + (mode === 'atk' ? 'атака выбранного' : 'защита выбранного') + '</small>';
+    b.addEventListener('click', () => playSeq(name, mode === 'atk' ? state.actor : other(state.actor)));
+    el.appendChild(b);
+  });
+}
+buildButtons(document.getElementById('movesGrid'), MOVES);
+buildButtons(document.getElementById('comboGrid'), COMBOS);
+
+const actorSeg = document.getElementById('actorSeg');
+function setActor(a) {
+  state.actor = a;
+  actorSeg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.actor === a));
+}
+actorSeg.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setActor(b.dataset.actor); });
+
+document.getElementById('autoChk').addEventListener('change', e => { state.auto = e.target.checked; if (state.auto) idleSince = -800; });
+document.getElementById('skelChk').addEventListener('change', e => svg.classList.toggle('debug', e.target.checked));
+document.getElementById('nameChk').addEventListener('change', e => document.getElementById('stageCard').classList.toggle('names-off', !e.target.checked));
+const speedR = document.getElementById('speedR'), speedV = document.getElementById('speedV');
+speedR.addEventListener('input', () => { state.speed = speedR.value / 100; speedV.textContent = speedR.value + '%'; });
+
+svg.addEventListener('pointerdown', e => {
+  const r = svg.getBoundingClientRect();
+  const fx = (e.clientX - r.left) / r.width;
+  const attacker = fx < 0.5 ? 'A' : 'B';
+  setActor(attacker);
+  playSeq(CLICK_STRIKES[clickIdx++ % CLICK_STRIKES.length], attacker);
+});
+
+/* ---------------- loop + fps ---------------- */
+applyAll(0);
+readout();
+if (!REDUCED) {
+  let last = performance.now(), frames = 0, fpsT = performance.now();
+  const loop = (now) => {
+    const dt = Math.min(50, now - last); last = now;
+    frameStep(dt); applyAll(timeNow);
+    frames++;
+    if (now - fpsT >= 500) {
+      fpsVal = Math.round(frames * 1000 / (now - fpsT));
+      frames = 0; fpsT = now;
+      document.getElementById('fpsV').textContent = fpsVal;
+      document.getElementById('fpsV2').textContent = fpsVal + ' fps';
+    }
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+} else {
+  document.getElementById('fpsV').textContent = 'static';
+  document.getElementById('stateV').textContent = 'reduced-motion';
+}
+window.__demo = {
+  playSeq: (n, a) => playSeq(n, a),
+  setActor: (a) => setActor(a),
+  fps: () => fpsVal,
+  state: () => ({ seq: seq ? seq.name : null, step: stepIdx, actor: state.actor }),
+};
+</script>
+</body>
+</html>
