@@ -11,7 +11,7 @@
 
     _open(mode) {
       const entry = RR.Modal.open({
-        title: 'Кабинет участника', width: 470,
+        title: 'Кабинет участника', tier: 'C', id: 'auth',
         content: '<div id="auth-body"></div>',
         onOpen(e) { RR.Auth._entry = e; RR.Auth._render(mode); },
         onClose() { RR.Auth._entry = null; RR.stopFighters(); },

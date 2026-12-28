@@ -51,8 +51,7 @@
   function trainingRow(t, opts) {
     opts = opts || {};
     const full = t.freePlaces <= 0;
-    const dis = full || t.status !== 'scheduled';
-    return '<button type="button" class="trow" data-train-book="' + RR.esc(t.id) + '"' + (dis ? ' disabled style="opacity:.55"' : '') + '>' +
+    return '<button type="button" class="trow" data-train-book="' + RR.esc(t.id) + '"' + (full ? ' style="opacity:.55"' : '') + '>' +
       '<div class="tdate"><div class="tdate-d">' + RR.dayNum(t.date) + '</div><div class="tdate-w">' + RR.weekdayShort(t.date) + '</div></div>' +
       '<div class="tinfo"><div class="tt">' + RR.esc(t.timeStart) + (t.timeEnd ? '–' + RR.esc(t.timeEnd) : '') + (t.title ? ' · ' + RR.esc(t.title) : '') + '</div>' +
       '<div class="ts">' + RR.esc(t.groupName || t.direction || '') + (opts.showDate ? ' · ' + RR.esc(RR.fmtDate(t.date)) : '') + '</div></div>' +
@@ -90,6 +89,12 @@
         ? contacts.map(c => '<a class="contact-row" ' + (c.href ? 'href="' + RR.esc(c.href) + '" target="_blank" rel="noopener"' : '') + '><span class="ci">' + c.ic + '</span><span><b>' + RR.esc(c.t) + '</b><span>' + RR.esc(c.v) + '</span></span></a>').join('')
         : '<div class="card muted">Контакты скоро появятся. Оставьте заявку на тренировку — тренер свяжется с вами сам.</div>';
 
+      const anns = (st.announcements || []).slice(0, 5);
+      const annHtml = anns.length
+        ? '<section class="section" id="announcements"><div class="sec-head"><h2 class="sec-title">Анонсы</h2></div><div class="ann-list">' +
+          anns.map(a => '<button type="button" class="ann-card" data-ann-open="' + RR.esc(a.id) + '"><span class="ann-date">' + RR.esc(RR.fmtDate((a.createdAt || '').slice(0, 10))) + '</span><b>' + RR.esc(a.title) + '</b><span class="ann-ex">' + RR.esc((a.body || '').slice(0, 140)) + '</span></button>').join('') +
+          '</div></section>'
+        : '';
       const achItems = (s.coachAchievements || '').split('\n').map(x => x.trim()).filter(Boolean);
       const achHtml = achItems.length
         ? '<div class="ach-title">Регалии и квалификация</div><div class="ach-grid">' + achItems.map(a => '<div class="ach-item"><span class="ach-ic">' + ICON.medal + '</span><span>' + RR.esc(a) + '</span></div>').join('') + '</div>'
@@ -136,6 +141,7 @@
           '</div></section>' +
 
         '<div style="padding:18px 14px 0">' + RR.fightCard('ММА в зале', 'коснитесь — бой ускорится') + '</div>' +
+        annHtml +
 
         '<nav class="chipnav" id="chipnav">' +
           '<button type="button" class="chip" data-goto="about">О секции</button>' +
@@ -158,14 +164,14 @@
         '<section class="section" id="dirs"><div class="sec-head"><h2 class="sec-title">Направления</h2><p class="sec-sub">Выберите направление — расскажем подробнее и подберём группу.</p></div>' +
           '<div class="dir-grid">' + dirs + '</div></section>' +
 
-        '<section class="section" id="trainings"><div class="sec-head"><h2 class="sec-title">Ближайшие тренировки</h2><p class="sec-sub">Нажмите на тренировку, чтобы записаться. Заявку подтвердит тренер.</p></div>' +
+        '<section class="section" id="trainings"><div class="sec-head"><h2 class="sec-title">Ближайшие тренировки</h2><p class="sec-sub">Нажмите на тренировку — откроется карточка с деталями и записью. Заявку подтвердит тренер.</p><button type="button" class="btn btn-ghost auto" data-act="open-schedule" style="margin-top:10px">Расписание на неделю</button></div>' +
           '<div class="tabs" id="tfilter" style="margin-bottom:14px">' + groupChips + '</div>' +
           '<div id="site-trainings"><div class="skel" style="height:74px;margin-bottom:10px"></div><div class="skel" style="height:74px;margin-bottom:10px"></div></div>' +
           (s.scheduleNote ? '<div class="card mt16" style="font-size:14px;color:var(--muted)">' + RR.esc(s.scheduleNote) + '</div>' : '') +
         '</section>' +
 
         '<section class="section" id="coach"><div class="sec-head"><h2 class="sec-title">Тренер</h2></div>' +
-          '<div class="coach-card"><div class="coach-photo"><img src="' + RR.esc(s.coachPhoto || '/assets/trainer.jpg') + '" alt="Роман Рудой — тренер по смешанным единоборствам" loading="lazy" onerror="this.src=\'/assets/train2.jpg\'"></div>' +
+          '<div class="coach-card"><div class="coach-photo" data-act="open-coach" role="button" tabindex="0" aria-label="Подробнее о тренере"><img src="' + RR.esc(s.coachPhoto || '/assets/trainer.jpg') + '" alt="Роман Рудой — тренер по смешанным единоборствам" loading="lazy" onerror="this.src=\'/assets/train2.jpg\'"></div>' +
           '<div class="coach-body"><div class="coach-name">' + RR.esc(s.coachName || 'Роман Рудой') + '</div>' +
           '<div class="coach-role">' + RR.esc(s.coachRole || '') + '</div>' +
           (s.coachBio ? '<p>' + RR.esc(s.coachBio) + '</p>' : '') +
@@ -178,8 +184,8 @@
 
         '<section class="section" id="venue"><div class="sec-head"><h2 class="sec-title">Место тренировок</h2><p class="sec-sub">Зал центра единоборств Fight-zone.pro, где проходят тренировки Романа Рудого.</p></div>' +
           '<div class="venue-card"><div class="venue-photos">' +
-            '<img src="/assets/venue_ring.jpg" alt="Зал ударной техники с боксёрским рингом" loading="lazy">' +
-            '<img src="/assets/venue_octagon.jpg" alt="Октагон для ММА" loading="lazy">' +
+            '<img src="/assets/venue_ring.jpg" class="gal-click" data-act="open-gallery" data-idx="10" alt="Зал ударной техники с боксёрским рингом" loading="lazy">' +
+            '<img src="/assets/venue_octagon.jpg" class="gal-click" data-act="open-gallery" data-idx="11" alt="Октагон для ММА" loading="lazy">' +
           '</div><div class="venue-body">' +
             '<div class="venue-name">Fight-zone.pro</div>' +
             '<ul class="venue-facts">' +
@@ -195,7 +201,7 @@
 
         '<section class="section" id="contacts"><div class="sec-head"><h2 class="sec-title">Контакты</h2></div>' +
           '<div class="contact-list">' + contactHtml + '</div>' +
-          '<div class="gal-row"><img src="/assets/train2.jpg" alt="Тренировка" loading="lazy"><img src="/assets/train3.jpg" alt="Спарринг" loading="lazy"></div>' +
+          '<div class="gal-row"><img src="/assets/train2.jpg" class="gal-click" data-act="open-gallery" data-idx="5" alt="Тренировка" loading="lazy"><img src="/assets/train3.jpg" class="gal-click" data-act="open-gallery" data-idx="6" alt="Спарринг" loading="lazy"></div>' +
         '</section>' +
 
         '<footer class="foot"><b>' + RR.esc(s.sectionName || 'Смешанные единоборства') + ' · ' + RR.esc(s.coachName || 'Роман Рудой') + '</b><br><span>Запишитесь на первую тренировку — тренер подберёт группу под ваш уровень.</span></footer>';
@@ -244,7 +250,7 @@
       const hn = document.getElementById('hero-next');
       if (hn) {
         hn.innerHTML = this.trainings.slice(0, 3).map(t =>
-          '<button type="button" class="hn-item" data-train-book="' + RR.esc(t.id) + '"' + (t.freePlaces <= 0 ? ' disabled style="opacity:.6"' : '') + '>' +
+          '<button type="button" class="hn-item" data-train-book="' + RR.esc(t.id) + '"' + (t.freePlaces <= 0 ? ' style="opacity:.6"' : '') + '>' +
           '<span class="tdate"><span class="tdate-d" style="display:block">' + RR.dayNum(t.date) + '</span><span class="tdate-w" style="display:block">' + RR.weekdayShort(t.date) + '</span></span>' +
           '<span><span class="hn-t">' + RR.esc(t.timeStart) + (t.timeEnd ? '–' + RR.esc(t.timeEnd) : '') + '</span><br><span class="hn-s">' + RR.esc(t.groupName || '') + ' · ' + (t.freePlaces > 0 ? 'мест: ' + t.freePlaces : 'мест нет') + '</span></span></button>').join('');
       }
@@ -273,7 +279,7 @@
         ? groups.map(g => '<div class="kv"><span class="k">Группа</span><span class="v">' + RR.esc(g.name) + ' · ' + RR.esc(g.ageCategory || '') + '</span></div>').join('')
         : '';
       RR.Modal.open({
-        title: d.name, width: 720,
+        title: d.name, tier: 'B', id: 'direction/' + d.id,
         content:
           '<div class="ann-photo"><img src="' + RR.esc(d.photo || '/assets/train1.jpg') + '" alt="" onerror="this.closest(\'.ann-photo\').style.display=\'none\'"></div>' +
           '<p style="color:#dfe3e9">' + RR.esc(d.desc || '') + '</p>' +
@@ -310,7 +316,26 @@
         clientToken: (crypto.randomUUID ? crypto.randomUUID() : 'tok-' + Date.now() + '-' + Math.random()),
         trainingsCache: {},
       };
-      const startStep = opts.trainingId ? 'datetime' : (opts.direction ? 'group' : 'direction');
+      const w = this.w;
+      this._started = false;
+      this._rootIdx = RR.Modal.stack.length;
+      if (opts.training || opts.trainingId) {
+        let t = opts.training || null;
+        if (!t && opts.trainingId) {
+          const lists = [RR.Site.trainings || [], RR._schedList || [], RR.state.siteTrainings || []];
+          for (const L of lists) { t = L.find(x => x.id === opts.trainingId) || null; if (t) break; }
+        }
+        if (t) {
+          const dirs = (RR.state.site.settings.directions || []);
+          const dirFound = dirs.find(d => d.name === t.direction || d.groupName === t.groupName) || null;
+          w.direction = dirFound ? { id: dirFound.id, name: dirFound.name, groupName: dirFound.groupName || '' } : { id: '', name: t.direction || '', groupName: t.groupName || '' };
+          w.groupId = t.groupId || w.groupId;
+          w.trainingId = t.id;
+          w.trainingObj = t;
+          w.trainingsCache.list = [t];
+        } else if (opts.trainingId) { w.trainingId = opts.trainingId; }
+      }
+      const startStep = (opts.trainingId || opts.training) ? 'contacts' : (opts.direction ? 'group' : 'direction');
       this['step_' + startStep](opts);
     },
 
@@ -319,6 +344,15 @@
       if (!w.direction) return groups;
       let list = groups.filter(g => g.direction === w.direction.name || (w.direction.groupName && g.name === w.direction.groupName));
       return list.length ? list : groups;
+    },
+
+    _openStep(opts) {
+      const first = !this._started;
+      this._started = true;
+      opts.tier = opts.tier || 'C';
+      opts.lock = true;
+      if (first) opts.id = 'booking';
+      return RR.Modal.open(opts);
     },
 
     step_direction() {
@@ -333,7 +367,7 @@
           (d.groupName ? '<span class="oc-s" style="display:block">' + RR.esc(d.groupName) + '</span>' : '') + '</span>' +
           '<span class="oc-check">' + ICON.check + '</span></button>').join('') +
         '<div class="mt8">' + RR.fightCard('Перед боем', 'выберите направление') + '</div>';
-      RR.Modal.open({
+      RR.Booking._openStep({
         title: 'Запись на тренировку',
         content: html,
         onOpen(entry) {
@@ -365,7 +399,7 @@
             '<span class="oc-check">' + ICON.check + '</span></button>';
         }).join('') +
         '<button type="button" class="optcard" data-grp=""><span class="oc-main"><span class="oc-t">Пока без группы</span><span class="oc-s" style="display:block">Тренер подберёт группу под ваш уровень и возраст</span></span><span class="oc-check">' + ICON.check + '</span></button>';
-      RR.Modal.open({
+      RR.Booking._openStep({
         title: 'Выбор группы',
         content: html,
         onOpen(entry) {
@@ -382,7 +416,7 @@
 
     async step_datetime() {
       const w = this.w;
-      const entry = RR.Modal.open({
+      const entry = RR.Booking._openStep({
         title: 'Дата и время',
         content: '<p class="muted small mb12">Шаг 3 из 6 · Ближайшие две недели по выбранной группе.</p><div id="bk-dates"><div class="skel" style="height:70px;margin-bottom:10px"></div><div class="skel" style="height:70px;margin-bottom:10px"></div></div>',
       });
@@ -442,7 +476,7 @@
           '<div class="field"><label for="bk-email">Почта <span style="text-transform:none;letter-spacing:0">(необязательно)</span></label><input class="inp" id="bk-email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.ru" value="' + RR.esc(w.email) + '"><div class="hint">Нужна, чтобы позже войти в кабинет участника</div></div>' +
           '<div class="err-t hide" id="bk-e1"></div>' +
         '</form>';
-      RR.Modal.open({
+      RR.Booking._openStep({
         title: 'Ваши контакты',
         content: html,
         footer: '<button type="button" class="btn btn-ghost auto" data-mback2>Назад</button><button type="button" class="btn btn-primary" id="bk-next1">Далее</button>',
@@ -450,7 +484,7 @@
           const phoneInp = entry.bodyEl.querySelector('#bk-phone');
           phoneInp.addEventListener('input', () => { phoneInp.value = RR.fmtPhoneLive(phoneInp.value); });
           phoneInp.addEventListener('blur', () => { phoneInp.value = RR.fmtPhoneLive(phoneInp.value); });
-          entry.footEl.querySelector('[data-mback2]').addEventListener('click', () => RR.Modal.closeTop());
+          entry.footEl.querySelector('[data-mback2]').addEventListener('click', () => RR.Modal.closeTopUI());
           entry.footEl.querySelector('#bk-next1').addEventListener('click', () => {
             const name = entry.bodyEl.querySelector('#bk-name').value.trim();
             const phone = entry.bodyEl.querySelector('#bk-phone').value.trim();
@@ -483,7 +517,7 @@
             '</div></div>' +
           '<div class="err-t hide" id="bk-e2"></div>' +
         '</form>';
-      RR.Modal.open({
+      RR.Booking._openStep({
         title: 'Возраст ученика',
         content: html,
         footer: '<button type="button" class="btn btn-ghost auto" data-mback2>Назад</button><button type="button" class="btn btn-primary" id="bk-next2">Далее</button>',
@@ -497,7 +531,7 @@
           birth.addEventListener('change', upd); birth.addEventListener('input', upd); upd();
           const pp = entry.bodyEl.querySelector('#bk-pphone');
           if (pp) pp.addEventListener('input', () => { pp.value = RR.fmtPhoneLive(pp.value); });
-          entry.footEl.querySelector('[data-mback2]').addEventListener('click', () => RR.Modal.closeTop());
+          entry.footEl.querySelector('[data-mback2]').addEventListener('click', () => RR.Modal.closeTopUI());
           entry.footEl.querySelector('#bk-next2').addEventListener('click', () => {
             const errEl = entry.bodyEl.querySelector('#bk-e2');
             const fail = (m) => { errEl.textContent = m; errEl.classList.remove('hide'); };
@@ -534,12 +568,12 @@
           '<textarea class="inp" id="bk-comment" placeholder="Цель занятий, пожелания по времени, вопросы…">' + RR.esc(w.comment) + '</textarea></div>' +
           '<div class="err-t hide" id="bk-e3"></div>' +
         '</form>';
-      RR.Modal.open({
+      RR.Booking._openStep({
         title: 'Опыт и комментарий',
         content: html,
         footer: '<button type="button" class="btn btn-ghost auto" data-mback2>Назад</button><button type="button" class="btn btn-primary" id="bk-next3">К подтверждению</button>',
         onOpen(entry) {
-          entry.footEl.querySelector('[data-mback2]').addEventListener('click', () => RR.Modal.closeTop());
+          entry.footEl.querySelector('[data-mback2]').addEventListener('click', () => RR.Modal.closeTopUI());
           entry.footEl.querySelector('#bk-next3').addEventListener('click', () => {
             w.experience = entry.bodyEl.querySelector('#bk-exp').value;
             w.comment = entry.bodyEl.querySelector('#bk-comment').value.trim();
@@ -553,8 +587,8 @@
       const w = this.w;
       const groups = (RR.state.site && RR.state.site.groups) || [];
       const grp = groups.find(g => g.id === w.groupId);
-      let tr = null;
-      if (w.trainingId) {
+      let tr = w.trainingObj || null;
+      if (!tr && w.trainingId) {
         const cached = (w.trainingsCache && w.trainingsCache.list) || [];
         tr = cached.find(t => t.id === w.trainingId) || (RR.Site.trainings || []).find(t => t.id === w.trainingId) || null;
         if (!tr && RR.state.siteTrainings) tr = RR.state.siteTrainings.find(t => t.id === w.trainingId);
@@ -578,13 +612,13 @@
         '<label class="checkrow mt16"><input type="checkbox" id="bk-agree"><span>Я соглашаюсь с обработкой персональных данных и политикой конфиденциальности секции.</span></label>' +
         '<div class="err-t hide" id="bk-e4"></div>' +
         '<div class="mt12">' + RR.fightCard('Почти на тренировке', 'осталось подтвердить') + '</div>';
-      RR.Modal.open({
+      RR.Booking._openStep({
         title: 'Подтверждение записи',
         content: html,
         footer: '<button type="button" class="btn btn-ghost auto" data-mback2>Назад</button><button type="button" class="btn btn-primary" id="bk-submit">Отправить заявку</button>',
         onOpen(entry) {
           RR.initFighters(entry.panel);
-          entry.footEl.querySelector('[data-mback2]').addEventListener('click', () => RR.Modal.closeTop());
+          entry.footEl.querySelector('[data-mback2]').addEventListener('click', () => RR.Modal.closeTopUI());
           const submitBtn = entry.footEl.querySelector('#bk-submit');
           submitBtn.addEventListener('click', async () => {
             const errEl = entry.bodyEl.querySelector('#bk-e4');
@@ -615,11 +649,18 @@
     },
 
     _success(booking, tr) {
-      RR.Modal.closeAll();
+      const rootIdx = (typeof this._rootIdx === 'number') ? this._rootIdx : 0;
+      RR.Modal.closeTo(rootIdx, true);
+      if (RR.Hist) RR.Hist.replace();
+      setTimeout(() => this._openSuccess(booking, tr), 190);
+    },
+
+    _openSuccess(booking, tr) {
       const logged = !!RR.state.user;
       const when = tr ? (RR.fmtDateFull(tr.date) + ' в ' + tr.timeStart) : 'тренер предложит время';
+      this._lastSuccess = { booking, tr };
       RR.Modal.open({
-        title: 'Заявка отправлена',
+        title: 'Заявка отправлена', tier: 'A', id: 'success',
         content:
           '<div class="center"><div class="success-ic">' + ICON.check + '</div>' +
           '<h3 style="font-size:19px;font-weight:900">Заявка № ' + RR.esc((booking.id || '').slice(-4).toUpperCase()) + '</h3>' +
@@ -635,13 +676,13 @@
           : '<button type="button" class="btn btn-primary" id="bk-done">Отлично</button>',
         onOpen(entry) {
           const done = entry.footEl.querySelector('#bk-done');
-          if (done) done.addEventListener('click', () => RR.Modal.closeAll());
+          if (done) done.addEventListener('click', () => RR.Modal.closeAllUI());
           const d2 = entry.footEl.querySelector('#bk-done2');
-          if (d2) d2.addEventListener('click', () => RR.Modal.closeAll());
+          if (d2) d2.addEventListener('click', () => RR.Modal.closeAllUI());
           const tocab = entry.footEl.querySelector('#bk-tocab');
           if (tocab) tocab.addEventListener('click', async () => {
             RR.Modal.closeAll();
-            if (typeof RR.Student !== 'undefined') { RR.Student.show('trainings'); }
+            if (typeof RR.Student !== 'undefined') { RR.Student.show('trainings', { replace: true }); }
           });
         },
       });
@@ -650,6 +691,280 @@
       if (typeof RR.Site !== 'undefined' && RR.Site.loadTrainings) RR.Site.loadTrainings();
     },
   };
+
+  /* ================= SCHEDULE / TRAINING CARD / COACH / GALLERY / ANNOUNCEMENTS ================= */
+  const GALLERY = [
+    { src: '/assets/coach.webp', cap: 'Роман Рудой — тренер по смешанным единоборствам' },
+    { src: '/assets/hero.webp', cap: 'Тренировка в секции Рудого' },
+    { src: '/assets/trainer.jpg', cap: 'Роман Рудой' },
+    { src: '/assets/about.jpg', cap: 'Спарринг в ринге' },
+    { src: '/assets/train1.jpg', cap: 'Ударная техника' },
+    { src: '/assets/train2.jpg', cap: 'Работа в парах' },
+    { src: '/assets/train3.jpg', cap: 'Борьба в стойке' },
+    { src: '/assets/train4.jpg', cap: 'Партер и контроль' },
+    { src: '/assets/train5.jpg', cap: 'ОФП и кондиции' },
+    { src: '/assets/train6.jpg', cap: 'Спарринг' },
+    { src: '/assets/venue_ring.jpg', cap: 'Зал ударной техники Fight-zone.pro' },
+    { src: '/assets/venue_octagon.jpg', cap: 'Октагон для ММА' },
+  ];
+  RR.GALLERY = GALLERY;
+
+  RR.Site._schedHtml = function (list, groupId) {
+    const t0 = RR.todayStr();
+    const days = [];
+    for (let i = 0; i < 7; i++) days.push(RR.addDays(t0, i));
+    const byDay = {};
+    list.forEach(t => { (byDay[t.date] = byDay[t.date] || []).push(t); });
+    const groups = (RR.state.site && RR.state.site.groups) || [];
+    const rel = d => (d === t0 ? 'Сегодня' : d === RR.addDays(t0, 1) ? 'Завтра' : '');
+    const chip = t =>
+      '<button type="button" class="sched-chip" data-tcard="' + RR.esc(t.id) + '">' +
+        '<b>' + RR.esc(t.timeStart) + (t.timeEnd ? '–' + RR.esc(t.timeEnd) : '') + '</b>' +
+        '<span>' + RR.esc(t.groupName || t.direction || '') + '</span>' +
+        '<span class="sched-free' + (t.freePlaces <= 0 ? ' full' : '') + '">' + (t.freePlaces > 0 ? 'мест: ' + t.freePlaces : 'нет мест') + '</span>' +
+      '</button>';
+    const row = t =>
+      '<button type="button" class="trow" data-tcard="' + RR.esc(t.id) + '"' + (t.freePlaces <= 0 ? ' style="opacity:.55"' : '') + '>' +
+        '<div class="tdate"><div class="tdate-d">' + RR.dayNum(t.date) + '</div><div class="tdate-w">' + RR.weekdayShort(t.date) + '</div></div>' +
+        '<div class="tinfo"><div class="tt">' + RR.esc(t.timeStart) + (t.timeEnd ? '–' + RR.esc(t.timeEnd) : '') + '</div><div class="ts">' + RR.esc(t.groupName || t.direction || '') + '</div></div>' +
+        placesPill(t) +
+      '</button>';
+    const filter =
+      '<div class="field" style="max-width:320px;margin-bottom:14px"><label for="sch-group">Группа</label>' +
+      '<select class="inp" id="sch-group"><option value="">Все группы</option>' +
+      groups.map(g => '<option value="' + RR.esc(g.id) + '"' + (g.id === groupId ? ' selected' : '') + '>' + RR.esc(g.name) + ' · ' + RR.esc(g.ageCategory || '') + '</option>').join('') +
+      '</select></div>';
+    const week =
+      '<div class="sched-week">' +
+      days.map(d =>
+        '<div class="sched-col"><div class="sched-col-h"><b>' + RR.dayNum(d) + '</b><span>' + RR.weekdayShort(d) + (rel(d) ? ' · ' + rel(d) : '') + '</span></div>' +
+        (byDay[d] || []).map(chip).join('') +
+        ((byDay[d] || []).length ? '' : '<div class="sched-empty2">нет тренировок</div>') +
+        '</div>'
+      ).join('') +
+      '</div>';
+    const mobile =
+      '<div class="sched-mobile"><div class="sched-tabs">' +
+      days.map((d, i) => '<button type="button" class="tab' + (i === 0 ? ' active' : '') + '" data-daytab="' + d + '">' + RR.weekdayShort(d) + ' ' + RR.dayNum(d) + '</button>').join('') +
+      '</div>' +
+      days.map((d, i) =>
+        '<div class="sched-panel' + (i === 0 ? ' on' : '') + '" data-daypanel="' + d + '">' +
+        ((byDay[d] || []).length ? (byDay[d] || []).map(row).join('') : '<div class="card muted center">В этот день тренировок нет</div>') +
+        '</div>'
+      ).join('') +
+      '</div>';
+    return filter + week + mobile +
+      '<p class="muted small mt16">Показана ближайшая неделя. Нажмите на тренировку — откроется карточка с деталями и записью.</p>' +
+      '<button type="button" class="btn btn-ghost auto mt8" id="sch-all">Все ближайшие тренировки на главной</button>';
+  };
+
+  RR.Site.openSchedule = async function () {
+    const entry = RR.Modal.open({
+      title: 'Расписание тренировок', tier: 'C', id: 'schedule',
+      content: '<div class="skel" style="height:90px;margin-bottom:10px"></div><div class="skel" style="height:90px"></div>',
+    });
+    if (!entry) return;
+    let groupId = '';
+    const render = () => {
+      const list = (RR._schedList || []).filter(t => !groupId || t.groupId === groupId);
+      entry.bodyEl.innerHTML = RR.Site._schedHtml(list, groupId);
+      const sel = entry.bodyEl.querySelector('#sch-group');
+      if (sel) sel.addEventListener('change', () => { groupId = sel.value; render(); });
+      const all = entry.bodyEl.querySelector('#sch-all');
+      if (all) all.addEventListener('click', () => {
+        RR.Modal.closeAllUI();
+        setTimeout(() => { const t = document.getElementById('trainings'); if (t) t.scrollIntoView({ behavior: 'smooth' }); }, 240);
+      });
+    };
+    entry.bodyEl.addEventListener('click', (e) => {
+      const tab = e.target.closest('[data-daytab]');
+      if (!tab) return;
+      const d = tab.getAttribute('data-daytab');
+      RR.qsa('[data-daytab]', entry.bodyEl).forEach(b => b.classList.toggle('active', b === tab));
+      RR.qsa('[data-daypanel]', entry.bodyEl).forEach(p => p.classList.toggle('on', p.getAttribute('data-daypanel') === d));
+    });
+    const load = async () => {
+      try {
+        const from = RR.todayStr(), to = RR.addDays(from, 13);
+        const data = await RR.Api.get('/api/trainings?from=' + from + '&to=' + to);
+        RR._schedList = data.trainings || [];
+      } catch (e) { RR._schedList = null; }
+      if (!entry.panel.isConnected) return;
+      if (!RR._schedList) {
+        entry.bodyEl.innerHTML = '<div class="card muted center">Не удалось загрузить расписание.<div class="mt12"><button type="button" class="btn btn-primary" id="sch-retry">Повторить</button></div></div>';
+        const rb = entry.bodyEl.querySelector('#sch-retry');
+        if (rb) rb.addEventListener('click', load);
+        return;
+      }
+      render();
+    };
+    load();
+  };
+
+  RR.Site.openTraining = async function (id) {
+    let t = ((RR._schedList || []).find(x => x.id === id)) || ((RR.Site.trainings || []).find(x => x.id === id)) || null;
+    if (!t) {
+      try {
+        const from = RR.todayStr(), to = RR.addDays(from, 13);
+        const data = await RR.Api.get('/api/trainings?from=' + from + '&to=' + to);
+        RR._schedList = data.trainings || [];
+        t = RR._schedList.find(x => x.id === id) || null;
+      } catch (e) { /* below */ }
+    }
+    if (!t) { RR.toast('Тренировка не найдена'); return; }
+    const s = RR.state.site.settings;
+    const grp = ((RR.state.site.groups || []).find(g => g.id === t.groupId)) || null;
+    const dir = (s.directions || []).find(d => d.name === t.direction || d.groupName === t.groupName) || null;
+    const full = t.freePlaces <= 0;
+    const kv = (k, v) => v ? '<div class="kv"><span class="k">' + RR.esc(k) + '</span><span class="v">' + RR.esc(v) + '</span></div>' : '';
+    RR.Modal.open({
+      title: 'Тренировка', tier: 'B', id: 'training/' + t.id,
+      content:
+        '<div class="ann-photo"><img src="' + RR.esc((dir && dir.photo) || '/assets/train1.jpg') + '" alt="" onerror="this.closest(\'.ann-photo\').style.display=\'none\'"></div>' +
+        '<div class="mt12">' +
+          kv('Дата', RR.fmtDateFull(t.date)) +
+          kv('Время', t.timeStart + (t.timeEnd ? '–' + t.timeEnd : '')) +
+          kv('Группа', t.groupName || '') +
+          kv('Направление', t.direction || (grp ? grp.direction : '')) +
+          kv('Возраст', grp ? grp.ageCategory : '') +
+          kv('Уровень', grp ? grp.level : '') +
+          kv('Стоимость', grp && grp.price ? RR.money(grp.price) + ' / месяц' : '') +
+          kv('Тренер', s.coachName || 'Роман Рудой') +
+          (full
+            ? '<div class="card mt12" style="border-color:rgba(229,72,77,.4)"><b>Мест нет</b> <span class="muted">— группа набрана. Можно записаться без даты: тренер предложит ближайшее окно.</span></div>'
+            : kv('Свободных мест', String(t.freePlaces))) +
+        '</div>',
+      footer: '<button type="button" class="btn btn-ghost auto" id="tr-back">Назад</button><button type="button" class="btn btn-primary" id="tr-book">Записаться на тренировку</button>',
+      onOpen(e) {
+        e.footEl.querySelector('#tr-back').addEventListener('click', () => RR.Modal.closeTopUI());
+        e.footEl.querySelector('#tr-book').addEventListener('click', () => RR.Booking.open({ training: t }));
+      },
+    });
+  };
+
+  const PHILOSOPHY = [
+    { ic: 'target', t: 'Техническая подготовка', d: 'Стойка, перемещения, удары и защиты — база, на которой строится всё остальное.' },
+    { ic: 'bolt', t: 'Физическая подготовка', d: 'Сила, скорость и выносливость под уровень группы.' },
+    { ic: 'shield', t: 'Дисциплина', d: 'Режим, регулярность и уважение к партнёру на тренировке.' },
+    { ic: 'move', t: 'Координация', d: 'Чувство дистанции, баланс и контроль собственного тела.' },
+    { ic: 'users', t: 'Работа в парах', d: 'Отработка заданий с партнёром под контролем тренера.' },
+    { ic: 'layers', t: 'Постепенность', d: 'Техника осваивается от простого к сложному, нагрузка растёт шаг за шагом.' },
+    { ic: 'flag', t: 'Подготовка к соревнованиям', d: 'Отдельный трек для спортсменов, которые готовы выходить на старт.' },
+  ];
+
+  RR.Site.openCoach = function () {
+    const s = RR.state.site.settings;
+    const achItems = (s.coachAchievements || '').split('\n').map(x => x.trim()).filter(Boolean);
+    const paras = (s.coachBio || '').split(/\n\s*\n/).filter(Boolean).map(p => '<p>' + RR.esc(p).replace(/\n/g, '<br>') + '</p>').join('');
+    const galIdx = [0, 1, 2, 4, 5, 10];
+    RR.Modal.open({
+      title: 'Тренер', tier: 'C', id: 'coach',
+      content:
+        '<div class="coach-modal-top"><div class="coach-modal-photo"><img src="' + RR.esc(s.coachPhoto || '/assets/coach.webp') + '" alt="Роман Рудой — тренер по смешанным единоборствам" onerror="this.src=\'/assets/train2.jpg\'"></div>' +
+        '<div><div class="coach-name" style="font-size:24px">' + RR.esc(s.coachName || 'Роман Рудой') + '</div>' +
+        '<div class="coach-role">' + RR.esc(s.coachRole || '') + '</div>' +
+        (s.coachExp ? '<div class="coach-exp-chip" style="margin-top:10px">' + ICON.clock + '<span>' + RR.esc(s.coachExp) + '</span></div>' : '') +
+        '<div class="mt12 coach-bio">' + paras + '</div></div></div>' +
+        (achItems.length
+          ? '<div class="ach-title" style="margin-top:20px">Регалии и квалификация</div><div class="ach-grid">' +
+            achItems.map(a => '<div class="ach-item"><span class="ach-ic">' + ICON.medal + '</span><span>' + RR.esc(a) + '</span></div>').join('') + '</div>'
+          : '') +
+        '<div class="ach-title" style="margin-top:22px">Философия тренировок</div><div class="phil-grid">' +
+          PHILOSOPHY.map(p => '<div class="phil-item"><span class="ach-ic">' + ICON[p.ic] + '</span><div><b>' + RR.esc(p.t) + '</b><span>' + RR.esc(p.d) + '</span></div></div>').join('') +
+        '</div>' +
+        '<div class="ach-title" style="margin-top:22px">Тренировки и зал</div><div class="coach-gal">' +
+          galIdx.map(i => '<button type="button" data-gal-to="' + i + '" aria-label="' + RR.esc(GALLERY[i].cap) + '"><img src="' + GALLERY[i].src + '" alt="" loading="lazy"></button>').join('') +
+        '</div>',
+      footer: '<button type="button" class="btn btn-primary" id="coach-book">Записаться на тренировку</button>',
+      onOpen(e) {
+        RR.qsa('[data-gal-to]', e.panel).forEach(b => b.addEventListener('click', () => RR.Site.openGallery(parseInt(b.getAttribute('data-gal-to'), 10))));
+        const bb = e.footEl.querySelector('#coach-book');
+        if (bb) bb.addEventListener('click', () => RR.Booking.open({}));
+      },
+    });
+  };
+
+  RR.Site.openGallery = function (idx) {
+    let i = (((parseInt(idx, 10) || 0) % GALLERY.length) + GALLERY.length) % GALLERY.length;
+    const entry = RR.Modal.open({
+      title: 'Галерея', tier: 'C', id: 'gallery/' + i,
+      content:
+        '<div class="gal-wrap"><div class="gal-stage" id="gal-stage"><img id="gal-img" alt=""></div>' +
+        '<div class="gal-caprow"><span id="gal-cap"></span><span id="gal-count" class="muted"></span></div>' +
+        '<div class="gal-nav"><button type="button" class="btn btn-ghost auto" id="gal-prev">← Назад</button><button type="button" class="btn btn-ghost auto" id="gal-next">Вперёд →</button></div>' +
+        '<div class="gal-thumbs">' + GALLERY.map((g, j) => '<button type="button" data-gal-thumb="' + j + '" aria-label="' + RR.esc(g.cap) + '"><img src="' + g.src + '" alt="" loading="lazy"></button>').join('') + '</div>' +
+        '<p class="hint center">Нажмите на фото, чтобы увеличить; листайте свайпом</p></div>',
+      onOpen(e) {
+        const img = e.bodyEl.querySelector('#gal-img');
+        const cap = e.bodyEl.querySelector('#gal-cap');
+        const cnt = e.bodyEl.querySelector('#gal-count');
+        const stage = e.bodyEl.querySelector('#gal-stage');
+        const show = (j) => {
+          i = (((j % GALLERY.length) + GALLERY.length) % GALLERY.length);
+          const g = GALLERY[i];
+          img.src = g.src; img.alt = g.cap;
+          img.classList.remove('zoomed'); img.style.transform = '';
+          cap.textContent = g.cap;
+          cnt.textContent = (i + 1) + ' / ' + GALLERY.length;
+          RR.qsa('[data-gal-thumb]', e.bodyEl).forEach((b, k) => b.classList.toggle('on', k === i));
+        };
+        e.bodyEl.querySelector('#gal-prev').addEventListener('click', () => show(i - 1));
+        e.bodyEl.querySelector('#gal-next').addEventListener('click', () => show(i + 1));
+        RR.qsa('[data-gal-thumb]', e.bodyEl).forEach(b => b.addEventListener('click', () => show(parseInt(b.getAttribute('data-gal-thumb'), 10))));
+        let d = null;
+        stage.addEventListener('pointerdown', (ev) => { d = { sx: ev.clientX, sy: ev.clientY, lx: ev.clientX, ly: ev.clientY, px: 0, py: 0, moved: false }; });
+        stage.addEventListener('pointermove', (ev) => {
+          if (!d) return;
+          const dx = ev.clientX - d.lx, dy = ev.clientY - d.ly;
+          if (Math.abs(ev.clientX - d.sx) > 8 || Math.abs(ev.clientY - d.sy) > 8) d.moved = true;
+          if (img.classList.contains('zoomed') && d.moved) {
+            d.px += dx; d.py += dy;
+            img.style.transform = 'translate(' + d.px + 'px,' + d.py + 'px) scale(1.8)';
+          }
+          d.lx = ev.clientX; d.ly = ev.clientY;
+        });
+        stage.addEventListener('pointerup', (ev) => {
+          if (!d) return;
+          const totalX = ev.clientX - d.sx;
+          if (!d.moved) {
+            img.classList.toggle('zoomed');
+            if (!img.classList.contains('zoomed')) img.style.transform = '';
+          } else if (!img.classList.contains('zoomed') && Math.abs(totalX) > 45) {
+            show(i + (totalX < 0 ? 1 : -1));
+          }
+          d = null;
+        });
+        stage.addEventListener('pointercancel', () => { d = null; });
+        show(i);
+      },
+    });
+    return entry;
+  };
+
+  RR.Site.openAnnouncementById = function (id) {
+    const a = ((RR.state.site && RR.state.site.announcements) || []).find(x => x.id === id);
+    if (!a) return;
+    RR.Modal.open({
+      title: '', tier: 'B', id: 'announcement/' + a.id,
+      content:
+        (a.photo ? '<div class="ann-photo"><img src="' + RR.esc(a.photo) + '" alt="" onerror="this.closest(\'.ann-photo\').style.display=\'none\'"></div>' : '') +
+        '<h3 style="font-size:20px;font-weight:900;line-height:1.25">' + RR.esc(a.title) + '</h3>' +
+        '<div class="muted small mt8">' + RR.esc(RR.fmtDateTime(a.createdAt)) + ' · тренер Рудой</div>' +
+        '<div class="mt12 ann-body">' + (a.body || '').split(/\n\s*\n/).filter(Boolean).map(p => '<p>' + RR.esc(p).replace(/\n/g, '<br>') + '</p>').join('') + '</div>',
+    });
+  };
+
+  if (RR.Route) {
+    RR.Route.register('success', () => { const s = RR.Booking._lastSuccess; if (s) RR.Booking._openSuccess(s.booking, s.tr); });
+    RR.Route.register('schedule', () => RR.Site.openSchedule());
+    RR.Route.register('training', (id) => RR.Site.openTraining(String(id || '').split('/')[1]));
+    RR.Route.register('coach', () => RR.Site.openCoach());
+    RR.Route.register('gallery', (id) => RR.Site.openGallery(parseInt(String(id || '').split('/')[1] || '0', 10)));
+    RR.Route.register('direction', (id) => RR.Site.openDirection(String(id || '').split('/')[1]));
+    RR.Route.register('announcement', (id) => RR.Site.openAnnouncementById(String(id || '').split('/')[1]));
+    RR.Route.register('booking', () => RR.Booking.open({}));
+    RR.Route.register('auth', () => RR.Auth.openLogin());
+  }
 
   RR._ageFrom = function (birthDate) {
     if (!birthDate || !/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return null;
@@ -667,6 +982,8 @@
       const goto = e.target.closest('[data-goto]');
       if (goto) {
         const id = goto.getAttribute('data-goto');
+        if (id === 'trainings') { RR.Site.openSchedule(); return; }
+        if (id === 'coach') { RR.Site.openCoach(); return; }
         const t = document.getElementById(id);
         if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
         RR.qsa('#chipnav .chip').forEach(c => c.classList.toggle('active', c === goto));
@@ -682,22 +999,11 @@
         return;
       }
       const tb = e.target.closest('[data-train-book]');
-      if (tb && !tb.disabled) {
-        const id = tb.getAttribute('data-train-book');
-        const t = (RR.Site.trainings || []).find(x => x.id === id);
-        if (!t) return;
-        const groups = (RR.state.site.groups || []);
-        const grp = groups.find(g => g.id === t.groupId);
-        const dirs = RR.state.site.settings.directions || [];
-        const dirFound = dirs.find(d => d.name === t.direction || d.groupName === t.groupName) || null;
-        RR.state.siteTrainings = RR.Site.trainings;
-        RR.Booking.open({
-          direction: dirFound ? { id: dirFound.id, name: dirFound.name, groupName: dirFound.groupName } : { id: '', name: t.direction || '', groupName: t.groupName || '' },
-          groupId: t.groupId,
-          trainingId: t.id,
-        });
-        return;
-      }
+      if (tb) { RR.Site.openTraining(tb.getAttribute('data-train-book')); return; }
+      const tc = e.target.closest('[data-tcard]');
+      if (tc) { RR.Site.openTraining(tc.getAttribute('data-tcard')); return; }
+      const ann = e.target.closest('[data-ann-open]');
+      if (ann) { RR.Site.openAnnouncementById(ann.getAttribute('data-ann-open')); return; }
     });
   };
 })();

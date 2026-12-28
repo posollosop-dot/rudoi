@@ -34,8 +34,8 @@
     stuQ: '', stuGroup: '', stuStatus: '',
     schedFrom: RR.todayStr(), schedGroup: '',
 
-    show(tab) {
-      if (RR.state.view !== 'admin') RR.showView('admin');
+    show(tab, opts) {
+      if (RR.state.view !== 'admin') RR.showView('admin', opts);
       if (tab) this.tab = tab;
       this.renderShell();
       this.loadTab();
@@ -51,6 +51,7 @@
           '<div class="avatar">' + RR.esc(RR.initials(u.name)) + '</div>' +
           '<div style="flex:1;min-width:0"><div class="cab-hello">Панель владельца</div><div class="cab-name">' + RR.esc(u.name) + '</div></div>' +
           '<button type="button" class="icon-btn" data-aact="open-notif" aria-label="Уведомления">' + IC.bell + '<span class="badge-dot" id="adm-bell-badge" style="display:none"></span></button>' +
+          '<button type="button" class="icon-btn" data-act="close-cabinet" aria-label="Закрыть кабинет"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
           '<button type="button" class="icon-btn" data-aact="logout" aria-label="Выйти">' + IC.out + '</button>' +
         '</div></header>' +
         '<main class="cab-body" id="adm-body"><div class="skel" style="height:110px;margin-bottom:12px"></div><div class="skel" style="height:90px"></div></main>' +

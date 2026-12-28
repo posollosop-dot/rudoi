@@ -84,33 +84,111 @@ RR.toast = function (msg, isErr) {
 RR.Modal = {
   stack: [],
   _root: null,
+  _syncing: false,
+  _suppress: 0,
   _init() {
     if (this._root) return;
     this._root = document.getElementById('modal-root');
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.stack.length) this.closeTop();
+      if (e.key === 'Escape') {
+        const t = this.top();
+        if (t && t.lock) return; /* locked form windows ignore Escape */
+        if (this.stack.length) this.closeTopUI();
+        else if (typeof RR.closeCabinet === 'function' && RR.state && RR.state.view && RR.state.view !== 'site') RR.closeCabinet();
+      } else if (e.key === 'Tab' && this.stack.length) this._trapTab(e);
     });
+    window.addEventListener('popstate', (e) => this._onPop(e));
+  },
+  _trapTab(e) {
+    const top = this.top();
+    if (!top) return;
+    const f = RR.qsa('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])', top.panel)
+      .filter(el => !el.disabled && el.getClientRects().length);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   },
   _ensureBackdrop() {
     let b = this._root.querySelector('.mback');
     if (!b) {
       b = document.createElement('div');
       b.className = 'mback';
-      b.addEventListener('pointerdown', (e) => { if (e.target === b) this.closeTop(); });
+      b.addEventListener('pointerdown', (e) => {
+        if (e.target !== b) return;
+        const t = this.top();
+        if (t && t.lock) return; /* locked windows (forms) ignore backdrop clicks */
+        this.closeTopUI();
+      });
       this._root.insertBefore(b, this._root.firstChild);
     }
     b.style.pointerEvents = 'auto';
     return b;
   },
+  _histIds() { return this.stack.filter(x => x.hist).map(x => x.id); },
+  _pushHist() { if (RR.Hist) RR.Hist.push(); },
+  _goBack(n) {
+    if (n <= 0) return;
+    this._expect = {
+      m: this._histIds(),
+      c: (RR.state && RR.state.view && RR.state.view !== 'site') ? RR.state.view : null
+    };
+    this._suppress += n;
+    try { history.go(-n); } catch (e) { this._suppress = 0; this._expect = null; }
+    clearTimeout(this._expTimer);
+    this._expTimer = setTimeout(() => { this._expect = null; if (this._suppress > 0) this._suppress = 0; }, 8000);
+  },
+  _onPop(e) {
+    const st = (e.state && e.state.rr) ? e.state : { m: [], c: null };
+    const gotM = st.m || [], gotC = st.c || null;
+    if (this._suppress > 0) {
+      if (this._expect && this._expect.c === gotC && this._expect.m.join('/') === gotM.join('/')) {
+        this._suppress--; if (!this._suppress) this._expect = null;
+        return;
+      }
+      if (this._expect) { this._expect = null; this._suppress = 0; }
+      else { this._suppress--; return; }
+    }
+    this._syncing = true;
+    try {
+      const wantM = gotM, wantC = gotC;
+      const curView = (RR.state && RR.state.view) || 'site';
+      const cur = this._histIds();
+      if (cur.join('/') === wantM.join('/') && wantC === curView) return;
+      let prefix = 0;
+      while (prefix < Math.min(cur.length, wantM.length) && cur[prefix] === wantM[prefix]) prefix++;
+      let keepIdx = -1;
+      if (prefix > 0) {
+        let seen = 0;
+        for (let i = 0; i < this.stack.length; i++) {
+          if (this.stack[i].hist) { seen++; if (seen === prefix) { keepIdx = i; break; } }
+        }
+      }
+      let guard = 0;
+      while (this.stack.length - 1 > keepIdx && guard++ < 24) this._closeTopDom();
+      if (wantC && wantC !== curView) {
+        if (RR.Route) RR.Route.open('cabinet/' + wantC);
+      } else if (!wantC && curView !== 'site') {
+        RR.showView('site');
+      }
+      const cur2 = this._histIds();
+      for (let i = cur2.length; i < wantM.length; i++) {
+        if (RR.Route) RR.Route.open(wantM[i]);
+      }
+    } finally { this._syncing = false; }
+  },
   open(opts) {
     this._init();
+    if (this.stack.length >= 8) { RR.toast('Слишком много открытых окон — закройте верхнее'); return null; }
     const back = this._ensureBackdrop();
     requestAnimationFrame(() => { back.style.opacity = '1'; });
+    const tier = opts.tier || (opts.width >= 680 ? 'C' : opts.width >= 460 ? 'B' : 'A');
     const panel = document.createElement('div');
-    panel.className = 'mpanel';
-    if (opts.width && window.innerWidth >= 720) panel.style.width = opts.width + 'px';
+    panel.className = 'mpanel tier-' + tier.toLowerCase();
+    if (!opts.tier && opts.width && window.innerWidth >= 720) panel.style.width = opts.width + 'px';
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-modal', 'true');
+    panel.tabIndex = -1;
     const hasBack = this.stack.length > 0 || opts.backable;
     panel.innerHTML =
       '<div class="mp-head">' +
@@ -129,36 +207,76 @@ RR.Modal = {
       if (typeof opts.footer === 'string') footEl.innerHTML = opts.footer;
       else if (opts.footer instanceof HTMLElement) footEl.appendChild(opts.footer);
     }
-    panel.querySelector('[data-mclose]').addEventListener('click', () => this.closeAll());
+    panel.querySelector('[data-mclose]').addEventListener('click', () => this.closeAllUI());
     const backBtn = panel.querySelector('[data-mback]');
-    if (hasBack) backBtn.addEventListener('click', () => this.closeTop());
+    if (hasBack) backBtn.addEventListener('click', () => this.closeTopUI());
     this.stack.forEach(p => p.panel.classList.add('under'));
     const stackEl = this._root.querySelector('.mp-stack') || (() => {
       const s = document.createElement('div'); s.className = 'mp-stack'; this._root.appendChild(s); return s;
     })();
     stackEl.appendChild(panel);
-    const entry = { panel, bodyEl, footEl, onClose: opts.onClose || null };
+    const entry = {
+      panel, bodyEl, footEl,
+      onClose: opts.onClose || null,
+      id: opts.id || null, hist: !!opts.id, tier, lock: !!opts.lock,
+      prevFocus: document.activeElement,
+    };
     this.stack.push(entry);
     document.body.style.overflow = 'hidden';
     if (opts.onOpen) { try { opts.onOpen(entry); } catch (e) { /* rendering error shouldn't break shell */ } }
-    const firstInput = bodyEl.querySelector('input:not([type=hidden]),select,textarea');
+    setTimeout(() => {
+      const f = bodyEl.querySelector('input:not([type=hidden]),select,textarea,button:not([disabled])');
+      if (f) { try { f.focus({ preventScroll: true }); } catch (e) {} }
+      else { try { panel.focus({ preventScroll: true }); } catch (e) {} }
+    }, 70);
+    if (entry.hist) this._pushHist();
     return entry;
   },
   top() { return this.stack[this.stack.length - 1] || null; },
-  closeTop() {
+  _closeTopDom() {
     const e = this.stack.pop();
-    if (!e) return;
-    e.panel.remove();
-    if (e.onClose) { try { e.onClose(); } catch (err) {} }
-    const top = this.top();
-    if (top) top.panel.classList.remove('under');
-    else {
-      const b = this._root.querySelector('.mback');
-      if (b) { b.style.opacity = '0'; b.style.pointerEvents = 'none'; }
-      document.body.style.overflow = '';
-    }
+    if (!e) return null;
+    const finish = () => {
+      e.panel.remove();
+      if (e.onClose) { try { e.onClose(); } catch (err) {} }
+      const top = this.top();
+      if (top) top.panel.classList.remove('under');
+      else {
+        const b = this._root && this._root.querySelector('.mback');
+        if (b) { b.style.opacity = '0'; b.style.pointerEvents = 'none'; }
+        if (!(RR.state && RR.state.view && RR.state.view !== 'site')) document.body.style.overflow = '';
+      }
+      if (e.prevFocus && document.contains(e.prevFocus)) { try { e.prevFocus.focus({ preventScroll: true }); } catch (err) {} }
+    };
+    if (e.panel.isConnected) { e.panel.classList.add('closing'); setTimeout(finish, 190); }
+    else finish();
+    return e;
   },
-  closeAll() { while (this.stack.length) this.closeTop(); },
+  /* DOM-only close (internal flows: login/logout/success) */
+  closeTop() { return this._closeTopDom(); },
+  closeAll() { while (this.stack.length) this._closeTopDom(); },
+  /* UI closes keep Browser History in sync */
+  closeTopUI() {
+    const e = this.top();
+    if (!e) return;
+    const wasHist = e.hist;
+    this._closeTopDom();
+    if (wasHist) this._goBack(1);
+  },
+  closeAllUI() {
+    const n = this._histIds().length;
+    this.closeAll();
+    if (n) this._goBack(n);
+  },
+  closeTo(idx, domOnly) {
+    let n = 0;
+    while (this.stack.length > idx) {
+      const e = this.stack[this.stack.length - 1];
+      if (e.hist) n++;
+      this._closeTopDom();
+    }
+    if (n && !domOnly) this._goBack(n);
+  },
   setTitle(t) { const e = this.top(); if (e) e.panel.querySelector('.mp-title').textContent = t; },
   setFooter(html) {
     const e = this.top(); if (!e) return;
@@ -170,6 +288,57 @@ RR.Modal = {
     else { e.footEl.innerHTML = ''; if (html) e.footEl.appendChild(html); }
   },
   clearFooter() { const e = this.top(); if (e && e.footEl) e.footEl.remove(); if (e) e.footEl = null; },
+};
+
+/* ---------------- browser-history routing for modals & cabinets ---------------- */
+RR.Hist = {
+  _state() {
+    const cab = (RR.state && RR.state.view && RR.state.view !== 'site') ? RR.state.view : null;
+    const m = RR.Modal.stack.filter(e => e.hist).map(e => e.id);
+    return { rr: 1, m, c: cab };
+  },
+  push() {
+    if (RR.Modal._syncing) return;
+    try {
+      const s = this._state();
+      const parts = [];
+      if (s.c) parts.push('cabinet', s.c);
+      parts.push(...s.m);
+      history.pushState(s, '', '#/' + parts.join('/'));
+    } catch (e) { /* history unavailable */ }
+  },
+  replace() {
+    if (RR.Modal._syncing) return;
+    try {
+      const s = this._state();
+      const parts = [];
+      if (s.c) parts.push('cabinet', s.c);
+      parts.push(...s.m);
+      history.replaceState(s, '', '#/' + parts.join('/'));
+    } catch (e) { /* history unavailable */ }
+  },
+};
+RR.Route = {
+  _map: {},
+  register(prefix, fn) { this._map[prefix] = fn; },
+  open(id) {
+    const p = String(id || '').split('/')[0];
+    const fn = this._map[p];
+    if (fn) { try { fn(id); } catch (e) { /* route opener failed */ } }
+  },
+  applyHash(hash) {
+    const raw = String(hash || '').replace(/^#\/?/, '');
+    if (!raw) return;
+    const parts = raw.split('/').filter(Boolean);
+    const PARAM = { direction: 1, training: 1, gallery: 1, announcement: 1 };
+    let i = 0;
+    if (parts[0] === 'cabinet' && parts[1]) { this.open('cabinet/' + parts[1]); i = 2; }
+    while (i < parts.length) {
+      const p = parts[i];
+      if (PARAM[p] && parts[i + 1]) { this.open(p + '/' + parts[i + 1]); i += 2; }
+      else { this.open(p); i += 1; }
+    }
+  },
 };
 
 /* ---------------- shared formatting ---------------- */

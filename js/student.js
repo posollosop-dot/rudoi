@@ -20,8 +20,8 @@
   RR.Student = {
     tab: 'home',
     data: {},
-    show(tab) {
-      if (RR.state.view !== 'student') RR.showView('student');
+    show(tab, opts) {
+      if (RR.state.view !== 'student') RR.showView('student', opts);
       if (tab) this.tab = tab;
       this.renderShell();
       this.loadTab(true);
@@ -38,6 +38,7 @@
           '<div style="flex:1;min-width:0"><div class="cab-hello">Кабинет участника</div><div class="cab-name">' + RR.esc(u.name) + '</div>' +
           '<div id="stu-groupline"></div></div>' +
           '<button type="button" class="icon-btn" data-sact="open-notif" aria-label="Уведомления">' + IC.bell + '<span class="badge-dot" id="stu-bell-badge" style="display:none"></span></button>' +
+          '<button type="button" class="icon-btn" data-act="close-cabinet" aria-label="Закрыть кабинет"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
           '<button type="button" class="icon-btn" data-sact="logout" aria-label="Выйти">' + IC.out + '</button>' +
         '</div></header>' +
         '<main class="cab-body" id="stu-body"><div class="skel" style="height:120px;margin-bottom:12px"></div><div class="skel" style="height:90px"></div></main>' +
