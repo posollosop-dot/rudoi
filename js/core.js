@@ -423,3 +423,36 @@ RR.uploadPhoto = async function (file) {
   const out = await RR.Api.post('/api/images', { dataUrl });
   return out.url;
 };
+
+/* ================= RED RAGE ambient FX: embers + click pulses ================= */
+(function () {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var box = document.getElementById('rage-embers');
+  if (box) {
+    var count = window.innerWidth < 720 ? 14 : 26;
+    for (var i = 0; i < count; i++) {
+      var s = document.createElement('span');
+      s.className = 'ember';
+      var size = (2 + Math.random() * 3.4).toFixed(1);
+      s.style.width = size + 'px';
+      s.style.height = size + 'px';
+      s.style.left = (Math.random() * 100).toFixed(2) + '%';
+      s.style.setProperty('--d', (9 + Math.random() * 11).toFixed(1) + 's');
+      s.style.setProperty('--dl', (-Math.random() * 18).toFixed(1) + 's');
+      s.style.setProperty('--sway', (Math.random() * 10 - 5).toFixed(1) + 'vw');
+      box.appendChild(s);
+    }
+  }
+  var alive = 0;
+  document.addEventListener('pointerdown', function (ev) {
+    if (alive >= 4) return;
+    var d = document.createElement('div');
+    d.className = 'rage-click';
+    d.style.left = ev.clientX + 'px';
+    d.style.top = ev.clientY + 'px';
+    document.body.appendChild(d);
+    alive++;
+    d.addEventListener('animationend', function () { d.remove(); alive--; });
+    setTimeout(function () { if (d.isConnected) { d.remove(); alive--; } }, 700);
+  }, { passive: true });
+})();

@@ -82,7 +82,7 @@
     el('path', { d: 'M-6 -2 C-7.6 6 -6.8 15 -4.8 24.5 L4.8 24.5 C7 15.5 7.2 6 5.4 -1.2 C2 2 -3 2 -6 -2 Z', fill: skinF }, inner);
     /* bicep highlight + tricep shade */
     el('path', { d: 'M3.6 3.4 C4.6 9 4.4 15.5 3.2 21.5', stroke: 'rgba(255,255,255,.28)', 'stroke-width': 1.8, fill: 'none', 'stroke-linecap': 'round' }, inner);
-    el('path', { d: 'M-5.9 1.5 C-6.9 8.5 -6.3 16 -5.1 22.5', stroke: 'rgba(191,222,255,.3)', 'stroke-width': 1.6, fill: 'none', 'stroke-linecap': 'round' }, inner);
+    el('path', { d: 'M-5.9 1.5 C-6.9 8.5 -6.3 16 -5.1 22.5', stroke: 'rgba(255,170,110,.3)', 'stroke-width': 1.6, fill: 'none', 'stroke-linecap': 'round' }, inner);
     el('path', { d: 'M2.2 -3.4 C4.4 -2 5.8 0.2 6.2 2.8', stroke: 'rgba(255,255,255,.4)', 'stroke-width': 1.6, fill: 'none', 'stroke-linecap': 'round' }, inner);
     el('path', { d: 'M-5.4 3 C-6.2 9 -5.8 16 -4.6 22', stroke: 'rgba(0,0,0,.16)', 'stroke-width': 1.8, fill: 'none', 'stroke-linecap': 'round' }, inner);
     /* rashguard sleeve + cuff band + stitch */
@@ -113,7 +113,7 @@
     el('path', { d: 'M5.2 7 C6.6 19 6.4 31 5.2 42', stroke: 'rgba(0,0,0,.14)', 'stroke-width': 2, fill: 'none' }, inner);
     /* quad sweep highlight + vastus line + hamstring shade */
     el('path', { d: 'M2.4 4 C4.6 14 4.8 26 3.4 37', stroke: 'rgba(255,255,255,.26)', 'stroke-width': 2, fill: 'none', 'stroke-linecap': 'round' }, inner);
-    el('path', { d: 'M-7.7 1 C-9.2 13 -8 28 -6 40', stroke: 'rgba(191,222,255,.27)', 'stroke-width': 1.8, fill: 'none', 'stroke-linecap': 'round' }, inner);
+    el('path', { d: 'M-7.7 1 C-9.2 13 -8 28 -6 40', stroke: 'rgba(255,170,110,.27)', 'stroke-width': 1.8, fill: 'none', 'stroke-linecap': 'round' }, inner);
     el('path', { d: 'M0.8 5.5 C2.2 9 2.8 13.5 2.6 18', stroke: 'rgba(255,255,255,.34)', 'stroke-width': 1.5, fill: 'none', 'stroke-linecap': 'round' }, inner);
     el('path', { d: 'M-2.4 6 C-3.6 16 -3.2 27 -1.8 37', stroke: cfg.skinDark, 'stroke-width': 1.3, fill: 'none', opacity: .5 }, inner);
     el('path', { d: 'M-7 8 C-8 19 -7.2 31 -5.6 41', stroke: 'rgba(0,0,0,.15)', 'stroke-width': 2, fill: 'none' }, inner);
@@ -127,7 +127,7 @@
     el('path', { d: 'M-4.6 5 C-6 11 -5.8 18 -4.4 24', stroke: cfg.skinDark, 'stroke-width': 2.2, fill: 'none', opacity: .55 }, kneeIn);
     /* calf highlight + shin ridge */
     el('path', { d: 'M-2.8 8 C-3.8 14 -3.6 20 -2.6 26', stroke: 'rgba(255,255,255,.24)', 'stroke-width': 1.7, fill: 'none', 'stroke-linecap': 'round' }, kneeIn);
-    el('path', { d: 'M-5.2 6 C-6.2 13 -5.8 21 -4.8 28', stroke: 'rgba(191,222,255,.26)', 'stroke-width': 1.4, fill: 'none', 'stroke-linecap': 'round' }, kneeIn);
+    el('path', { d: 'M-5.2 6 C-6.2 13 -5.8 21 -4.8 28', stroke: 'rgba(255,170,110,.26)', 'stroke-width': 1.4, fill: 'none', 'stroke-linecap': 'round' }, kneeIn);
     el('path', { d: 'M3.2 3 C3.8 12 3.6 24 3.1 34', stroke: cfg.skinDark, 'stroke-width': 1.1, fill: 'none', opacity: .45 }, kneeIn);
     /* bare foot: heel, arch, toes, ankle bones */
     el('path', { d: 'M-3.3 41 L3.9 41 C4.3 44 4.6 45.4 6.6 46.2 C9.4 47.3 10.4 48.6 9.9 50 C9.5 51.2 7.9 51.6 5.9 51.6 L-2.5 51.4 C-3.7 51.4 -4.1 50.4 -3.9 49 C-3.6 46.4 -3.4 43.6 -3.3 41 Z', fill: skinF }, kneeIn);
@@ -248,7 +248,7 @@
     el('path', { d: 'M12.8 -137 C15.4 -125 14.4 -108 12.4 -97.5', stroke: 'rgba(255,255,255,.16)', 'stroke-width': 2.4, fill: 'none' }, torsoIn);
     el('path', { d: 'M-13 -117 C-14.6 -128 -13.6 -137 -11 -143.5', stroke: 'rgba(0,0,0,.22)', 'stroke-width': 3, fill: 'none' }, torsoIn);
     /* cinematic rim light along the back contour */
-    el('path', { d: 'M-12.9 -96 C-16.6 -110 -15.9 -127 -10.8 -140', stroke: 'rgba(191,222,255,.38)', 'stroke-width': 1.9, fill: 'none', 'stroke-linecap': 'round' }, torsoIn);
+    el('path', { d: 'M-12.9 -96 C-16.6 -110 -15.9 -127 -10.8 -140', stroke: 'rgba(255,170,110,.38)', 'stroke-width': 1.9, fill: 'none', 'stroke-linecap': 'round' }, torsoIn);
     /* trapezius tension + chest sweat sheen */
     el('path', { d: 'M-8.4 -140 C-4.4 -136.2 0 -134.6 4.4 -134.6', stroke: 'rgba(0,0,0,.2)', 'stroke-width': 1.4, fill: 'none' }, torsoIn);
     el('path', { d: 'M5.4 -135.5 C7.4 -131.5 7.9 -127.5 7.2 -123.5', stroke: 'rgba(255,255,255,.28)', 'stroke-width': 1.8, fill: 'none', 'stroke-linecap': 'round' }, torsoIn);
@@ -368,12 +368,22 @@ const CFG_A = { dir: 1, baseX: 112, gid: 'A', scale: 1.05, torsoW: 1.14, armW: 1
       const uid = ++SCENE_UID;
       const bdefs = el('defs', {}, svg);
       const rg = el('radialGradient', { id: 'fsSpot' + uid, cx: '50%', cy: '16%', r: '95%' }, bdefs);
-      el('stop', { offset: '0%', 'stop-color': '#ffffff', 'stop-opacity': .13 }, rg);
-      el('stop', { offset: '52%', 'stop-color': '#ffffff', 'stop-opacity': .04 }, rg);
-      el('stop', { offset: '100%', 'stop-color': '#000000', 'stop-opacity': .16 }, rg);
+      el('stop', { offset: '0%', 'stop-color': '#ffd9c2', 'stop-opacity': .10 }, rg);
+      el('stop', { offset: '55%', 'stop-color': '#ff7a5c', 'stop-opacity': .016 }, rg);
+      el('stop', { offset: '80%', 'stop-color': '#ff7a5c', 'stop-opacity': 0 }, rg);
+      el('stop', { offset: '100%', 'stop-color': '#000000', 'stop-opacity': 0 }, rg);
       el('rect', { x: 0, y: 0, width: 340, height: 202, fill: `url(#fsSpot${uid})` }, svg);
-      el('ellipse', { cx: 170, cy: 190, rx: 155, ry: 11, fill: 'rgba(255,255,255,.05)' }, svg);
-      el('rect', { x: 30, y: 7, width: 280, height: 3, rx: 1.5, fill: 'rgba(255,255,255,.07)' }, svg);
+      el('ellipse', { cx: 170, cy: 190, rx: 155, ry: 11, fill: 'rgba(255,84,58,.07)' }, svg);
+      el('rect', { x: 30, y: 7, width: 280, height: 3, rx: 1.5, fill: 'rgba(255,196,168,.08)' }, svg);
+      /* RED RAGE energy: shared clash glow + per-fighter halos behind the athletes */
+      const hg = el('radialGradient', { id: 'fsHalo' + uid, cx: '50%', cy: '50%', r: '50%' }, bdefs);
+      el('stop', { offset: '0%', 'stop-color': '#ff3524', 'stop-opacity': .5 }, hg);
+      el('stop', { offset: '45%', 'stop-color': '#c81e2b', 'stop-opacity': .27 }, hg);
+      el('stop', { offset: '72%', 'stop-color': '#6d0a12', 'stop-opacity': .10 }, hg);
+      el('stop', { offset: '100%', 'stop-color': '#6d0a12', 'stop-opacity': 0 }, hg);
+      this.glowMid = el('ellipse', { cx: 170, cy: 106, rx: 178, ry: 102, fill: `url(#fsHalo${uid})`, opacity: .3 }, svg);
+      this.haloA = el('ellipse', { cx: CFG_A.baseX, cy: GROUND - 72, rx: 60, ry: 86, fill: `url(#fsHalo${uid})`, opacity: .35 }, svg);
+      this.haloB = el('ellipse', { cx: CFG_B.baseX, cy: GROUND - 72, rx: 54, ry: 80, fill: `url(#fsHalo${uid})`, opacity: .35 }, svg);
       this.shadowA = el('ellipse', { class: 'shadow', cx: CFG_A.baseX, cy: GROUND + 7, rx: 48, ry: 6 }, svg);
       this.shadowB = el('ellipse', { class: 'shadow', cx: CFG_B.baseX, cy: GROUND + 7, rx: 48, ry: 6 }, svg);
       el('line', { x1: 18, y1: GROUND + 2, x2: 322, y2: GROUND + 2, stroke: 'rgba(255,255,255,.10)', 'stroke-width': 1.5, 'stroke-linecap': 'round' }, svg);
@@ -454,7 +464,7 @@ const CFG_A = { dir: 1, baseX: 112, gid: 'A', scale: 1.05, torsoW: 1.14, armW: 1
         this._setupStep();
       }
       if (this._burstAt && this.time >= this._burstAt) {
-        this._burstAt = 0; this._burstStart = this.time;
+        this._burstAt = 0; this._burstStart = this.time; this._flare = 1;
         const bf = this._burstDef === 'A' ? this.A : this.B;
         const bp = this._burstDef === 'A' ? this.curA : this.curB;
         const bsc = bf.scale || 1;
@@ -477,6 +487,36 @@ const CFG_A = { dir: 1, baseX: 112, gid: 'A', scale: 1.05, torsoW: 1.14, armW: 1
       const bobB = Math.sin(t / 310 + 1.7) * 1.7;
       this.applyPose(this.A, this.curA, bobA, this.shadowA, t);
       this.applyPose(this.B, this.curB, bobB, this.shadowB, t);
+      this._rageFx();
+    }
+    /* RED RAGE: halo intensity follows fighter proximity (clash), pulse at rest,
+       flare on strike contact, stretch trails sharp movement direction */
+    _rageFx() {
+      const A = this.A, B = this.B;
+      if (!A || !B || !this.haloA || !this.haloB) return;
+      const ax = A._hx !== undefined ? A._hx : A.baseX;
+      const bx = B._hx !== undefined ? B._hx : B.baseX;
+      const dist = Math.abs(bx - ax);
+      const prox = Math.max(0, Math.min(1, (188 - dist) / 82));
+      const pulse = 0.5 + 0.5 * Math.sin((this.time || 0) / 950);
+      this._flare = (this._flare || 0) * 0.90;
+      const inten = 0.30 + 0.10 * pulse + prox * (0.46 + 0.10 * pulse) + this._flare * 0.40;
+      const place = (f, halo, baseRx) => {
+        const hx = f._hx !== undefined ? f._hx : f.baseX;
+        const vx = f._vx || 0;
+        const sc = f.scale || 1;
+        const stretch = Math.min(0.55, Math.abs(vx) * 0.05);
+        halo.setAttribute('cx', (hx + Math.max(-26, Math.min(26, vx * 1.25))).toFixed(1));
+        halo.setAttribute('cy', (GROUND - 72 * sc).toFixed(1));
+        halo.setAttribute('rx', (baseRx * sc * (1 + stretch)).toFixed(1));
+        halo.setAttribute('opacity', Math.min(0.95, inten).toFixed(2));
+      };
+      place(A, this.haloA, 60);
+      place(B, this.haloB, 54);
+      if (this.glowMid) {
+        this.glowMid.setAttribute('cx', ((ax + bx) / 2).toFixed(1));
+        this.glowMid.setAttribute('opacity', (0.20 + prox * 0.36 + pulse * 0.05 + this._flare * 0.30).toFixed(2));
+      }
     }
     applyPose(f, p, bob, shadow, t) {
       const sc = f.scale || 1;
@@ -502,6 +542,9 @@ const CFG_A = { dir: 1, baseX: 112, gid: 'A', scale: 1.05, torsoW: 1.14, armW: 1
       shadow.setAttribute('cx', (f.baseX + shift).toFixed(1));
       shadow.setAttribute('rx', ((48 + Math.sin(r) * 40) * sc).toFixed(1));
       shadow.setAttribute('opacity', (0.85 - Math.sin(r) * 0.25).toFixed(2));
+      f._hx = f.baseX + shift;
+      f._vx = f._hx - (f._phx !== undefined ? f._phx : f._hx);
+      f._phx = f._hx;
     }
   }
 

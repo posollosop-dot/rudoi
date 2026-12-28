@@ -609,3 +609,67 @@ body.cabinet-open::before{content:"";position:fixed;inset:0;background:rgba(4,5,
 .ann-date{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent2);font-weight:800}
 .ann-ex{display:block;font-size:13.5px;color:var(--muted);line-height:1.5}
 .ann-body p{color:#dfe3e9;line-height:1.65;margin-bottom:10px;font-size:14.5px}
+
+/* ================= RED RAGE: animated red-glow atmosphere ================= */
+:root{--rage:#ff2d20;--rage-hot:#ff5a3c;--rage-line:rgba(255,64,44,.38)}
+body{background:#050208}
+.app{background:transparent}
+#rage-ambient{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+  background:
+    radial-gradient(90% 60% at 50% -12%, rgba(122,10,18,.55) 0%, rgba(60,4,10,.28) 45%, transparent 72%),
+    radial-gradient(70% 55% at 88% 108%, rgba(150,12,20,.32) 0%, transparent 70%),
+    linear-gradient(180deg,#0a0208 0%,#07030a 45%,#050308 100%)}
+.rage-blob{position:absolute;border-radius:50%;will-change:transform}
+.rage-blob.b1{width:72vmax;height:72vmax;left:-18vmax;top:-26vmax;background:radial-gradient(circle,rgba(255,45,32,.20) 0%,rgba(200,30,43,.10) 42%,transparent 68%);animation:rageDrift1 26s ease-in-out infinite alternate}
+.rage-blob.b2{width:56vmax;height:56vmax;right:-20vmax;top:24%;background:radial-gradient(circle,rgba(255,45,32,.16) 0%,rgba(160,16,26,.08) 45%,transparent 68%);animation:rageDrift2 32s ease-in-out infinite alternate}
+.rage-blob.b3{width:64vmax;height:64vmax;left:12%;bottom:-34vmax;background:radial-gradient(circle,rgba(190,20,32,.15) 0%,rgba(120,8,16,.07) 48%,transparent 70%);animation:rageDrift1 38s ease-in-out infinite alternate-reverse}
+@keyframes rageDrift1{from{transform:translate3d(-4%,-2%,0) scale(1)}to{transform:translate3d(6%,5%,0) scale(1.14)}}
+@keyframes rageDrift2{from{transform:translate3d(3%,4%,0) scale(1.08)}to{transform:translate3d(-5%,-3%,0) scale(.96)}}
+.rage-pulse{position:absolute;inset:0;background:radial-gradient(85% 70% at 50% 42%,transparent 55%,rgba(110,6,14,.30) 100%);animation:ragePulse 7.5s ease-in-out infinite}
+@keyframes ragePulse{0%,100%{opacity:.45}50%{opacity:.9}}
+.rage-ring{position:absolute;left:50%;top:16%;width:64vmin;height:64vmin;margin:-32vmin 0 0 -32vmin;border-radius:50%;border:1px solid rgba(255,80,58,.5);opacity:0;animation:rageRing 12s linear infinite}
+.rage-ring.r2{animation-delay:-6s;animation-duration:17s;border-color:rgba(255,80,58,.32)}
+@keyframes rageRing{0%{transform:scale(.55);opacity:0}18%{opacity:.5}55%{opacity:.16}100%{transform:scale(1.45);opacity:0}}
+.rage-embers{position:absolute;inset:0}
+.ember{position:absolute;bottom:-3vh;border-radius:50%;background:radial-gradient(circle,#ffd9b0 0%,#ff6a3d 45%,rgba(255,45,32,0) 72%);opacity:0;animation:emberRise var(--d,14s) linear infinite;animation-delay:var(--dl,0s);will-change:transform,opacity}
+@keyframes emberRise{0%{transform:translate3d(0,0,0) scale(1);opacity:0}7%{opacity:.85}55%{opacity:.55}100%{transform:translate3d(var(--sway,4vw),-108vh,0) scale(.4);opacity:0}}
+.rage-grain{position:absolute;inset:0;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");background-size:180px}
+.rage-click{position:fixed;z-index:300;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;border:1.5px solid rgba(255,96,64,.9);box-shadow:0 0 18px rgba(255,45,32,.45),inset 0 0 12px rgba(255,45,32,.35);pointer-events:none;animation:rageClick .45s ease-out forwards}
+@keyframes rageClick{from{transform:scale(.25);opacity:.95}to{transform:scale(1.7);opacity:0}}
+/* hero: ghost word + energy ring over the photo, under the text */
+.hero::before{content:"MMA";position:absolute;left:-2%;top:26%;z-index:0;font-size:clamp(110px,20vw,240px);font-weight:900;line-height:1;letter-spacing:.02em;color:transparent;-webkit-text-stroke:1px rgba(255,90,60,.13);transform:rotate(-3deg);pointer-events:none}
+.hero::after{content:"";position:absolute;left:50%;top:22%;width:74vmin;height:74vmin;margin:-37vmin 0 0 -37vmin;border-radius:50%;border:1px solid rgba(255,96,64,.4);opacity:0;z-index:1;pointer-events:none;animation:rageRing 13s linear infinite}
+.hero-content{z-index:2}
+.hero-kicker{border-color:rgba(255,90,70,.35);box-shadow:0 0 16px rgba(255,45,32,.18)}
+.hero-title{letter-spacing:-.01em;text-shadow:0 3px 0 rgba(0,0,0,.30),0 12px 46px rgba(0,0,0,.65),0 0 30px rgba(255,45,32,.20)}
+@media(min-width:1024px){.hero-title{font-size:clamp(64px,7.2vw,96px)}}
+.topbar{border-bottom-color:rgba(255,64,44,.18)}
+.sec-title::before{box-shadow:0 0 12px rgba(255,45,32,.55)}
+/* fight card sits in the glow */
+.fight-card{background:radial-gradient(85% 70% at 50% 0%,rgba(255,45,32,.12),rgba(255,45,32,0) 55%),linear-gradient(180deg,var(--panel2),var(--panel));border-color:rgba(255,255,255,.12);box-shadow:0 18px 44px rgba(0,0,0,.5),0 0 44px rgba(200,30,43,.14)}
+/* interaction glow: buttons, tabs, cards, inputs */
+.btn-primary{box-shadow:0 8px 26px rgba(200,30,43,.45),0 0 18px rgba(255,45,32,.22);transition:transform .12s ease,background .15s ease,box-shadow .2s ease,opacity .15s}
+.btn-primary:hover{background:var(--accent2);box-shadow:0 10px 34px rgba(220,35,48,.55),0 0 26px rgba(255,45,32,.35)}
+.btn-ghost:hover{border-color:var(--rage-line);background:rgba(255,45,32,.10)}
+.tab.active{box-shadow:0 4px 16px rgba(200,30,43,.45),0 0 14px rgba(255,45,32,.30)}
+.trow,.dir-card,.optcard{transition:border-color .18s ease,box-shadow .18s ease}
+.dir-card:hover,.optcard:hover,.trow:hover{border-color:var(--rage-line);box-shadow:0 4px 18px rgba(200,30,43,.18)}
+.sched-chip{transition:border-color .18s ease,box-shadow .18s ease}
+.sched-chip:hover{border-color:var(--rage-line);box-shadow:0 0 16px rgba(255,45,32,.22)}
+.inp{transition:border-color .18s ease,box-shadow .18s ease}
+.inp:focus{border-color:rgba(255,80,60,.55);box-shadow:0 0 0 3px rgba(255,45,32,.14)}
+:focus-visible{box-shadow:0 0 0 4px rgba(255,45,32,.20)}
+/* modals: warm-tinted dim so the living background breathes through */
+.mback{background:rgba(14,3,6,.60)}
+body.cabinet-open::before{background:rgba(14,3,6,.60)}
+/* scrollbar + selection in brand red */
+*{scrollbar-width:thin;scrollbar-color:rgba(229,51,63,.55) transparent}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#8f121d,#c81e2b);border-radius:6px}
+::-webkit-scrollbar-track{background:rgba(255,255,255,.03)}
+::selection{background:var(--rage);color:#fff}
+@media(max-width:719px){.rage-blob.b3{display:none}.rage-grain{opacity:.035}}
+@media(prefers-reduced-motion:reduce){
+  .rage-blob,.rage-pulse,.rage-ring,.ember,.rage-click,.hero::after{animation:none!important}
+  .rage-ring,.ember,.rage-click{display:none!important}
+}
