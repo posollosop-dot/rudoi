@@ -72,46 +72,18 @@
       }
       const s = st.settings, groups = st.groups || [];
       const user = RR.state.user;
-      const aboutParas = (s.aboutText || '').split(/\n\s*\n/).filter(Boolean).map(p => '<p>' + RR.esc(p).replace(/\n/g, '<br>') + '</p>').join('');
       const dirs = (s.directions || []).map((d, i) =>
         '<button type="button" class="dir-card" data-dir-open="' + RR.esc(d.id) + '">' +
         '<img src="' + RR.esc(d.photo || '/assets/train1.jpg') + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' +
         '<div class="dir-shade"></div><div class="dir-meta"><div class="dir-name">' + RR.esc(d.name) + '</div>' +
         (d.groupName ? '<div class="dir-group">' + RR.esc(d.groupName) + '</div>' : '') + '</div></button>').join('');
 
-      const contacts = [];
-      if (s.address) contacts.push({ ic: ICON.pin, t: 'Адрес зала', v: s.address, href: s.mapQuery || s.address ? 'https://yandex.ru/maps/?text=' + encodeURIComponent(s.mapQuery || s.address) : '' });
-      if (s.phone) contacts.push({ ic: ICON.phone, t: 'Телефон', v: s.phone, href: 'tel:' + s.phone.replace(/[^\d+]/g, '') });
-      if (s.email) contacts.push({ ic: ICON.mail, t: 'Почта', v: s.email, href: 'mailto:' + s.email });
-      if (s.tg) contacts.push({ ic: ICON.plane, t: 'Telegram', v: s.tg, href: s.tg.startsWith('http') ? s.tg : 'https://t.me/' + s.tg.replace('@', '') });
-      if (s.whatsapp) contacts.push({ ic: ICON.chat, t: 'WhatsApp', v: s.whatsapp, href: s.whatsapp.startsWith('http') ? s.whatsapp : 'https://wa.me/' + s.whatsapp.replace(/[^\d]/g, '') });
-      const contactHtml = contacts.length
-        ? contacts.map(c => '<a class="contact-row" ' + (c.href ? 'href="' + RR.esc(c.href) + '" target="_blank" rel="noopener"' : '') + '><span class="ci">' + c.ic + '</span><span><b>' + RR.esc(c.t) + '</b><span>' + RR.esc(c.v) + '</span></span></a>').join('')
-        : '<div class="card muted">Контакты скоро появятся. Оставьте заявку на тренировку — тренер свяжется с вами сам.</div>';
-
       const anns = (st.announcements || []).slice(0, 5);
       const annHtml = anns.length
-        ? '<section class="section" id="announcements"><div class="sec-head"><h2 class="sec-title">Анонсы</h2></div><div class="ann-list">' +
-          anns.map(a => '<button type="button" class="ann-card" data-ann-open="' + RR.esc(a.id) + '"><span class="ann-date">' + RR.esc(RR.fmtDate((a.createdAt || '').slice(0, 10))) + '</span><b>' + RR.esc(a.title) + '</b><span class="ann-ex">' + RR.esc((a.body || '').slice(0, 140)) + '</span></button>').join('') +
-          '</div></section>'
+        ? '<div class="ann-strip"><div class="ann-strip-top"><span class="ann-strip-badge">Объявления</span><span class="ann-strip-hint">листайте →</span></div><div class="ann-strip-row">' +
+          anns.map(a => '<button type="button" class="ann-chip" data-ann-open="' + RR.esc(a.id) + '"><span class="ann-date">' + RR.esc(RR.fmtDate((a.createdAt || '').slice(0, 10))) + '</span><b>' + RR.esc(a.title) + '</b></button>').join('') +
+          '</div></div>'
         : '';
-      const achItems = (s.coachAchievements || '').split('\n').map(x => x.trim()).filter(Boolean);
-      const achHtml = achItems.length
-        ? '<div class="ach-title">Регалии и квалификация</div><div class="ach-grid">' + achItems.map(a => '<div class="ach-item"><span class="ach-ic">' + ICON.medal + '</span><span>' + RR.esc(a) + '</span></div>').join('') + '</div>'
-        : '';
-      const mapHref = 'https://yandex.ru/maps/?text=' + encodeURIComponent(s.mapQuery || s.address || 'Санкт-Петербург, Дальневосточный проспект 30 к3');
-      const PHIL = [
-        { ic: 'target', t: 'Техническая подготовка', d: 'Стойка, перемещения, удары и защиты — база, на которой строится всё остальное.' },
-        { ic: 'bolt', t: 'Физическая подготовка', d: 'Сила, скорость и выносливость под уровень группы.' },
-        { ic: 'shield', t: 'Дисциплина', d: 'Режим, регулярность и уважение к партнёру на тренировке.' },
-        { ic: 'move', t: 'Координация', d: 'Чувство дистанции, баланс и контроль собственного тела.' },
-        { ic: 'users', t: 'Работа в парах', d: 'Отработка заданий с партнёром под контролем тренера.' },
-        { ic: 'layers', t: 'Постепенность', d: 'Техника осваивается от простого к сложному, нагрузка растёт шаг за шагом.' },
-        { ic: 'flag', t: 'Подготовка к соревнованиям', d: 'Отдельный трек для спортсменов, которые готовы выходить на старт.' },
-      ];
-
-      const groupChips = '<button type="button" class="tab' + (!this.filterGroup ? ' active' : '') + '" data-tfilter="">Все группы</button>' +
-        groups.map(g => '<button type="button" class="tab' + (this.filterGroup === g.id ? ' active' : '') + '" data-tfilter="' + RR.esc(g.id) + '">' + RR.esc(g.name) + '</button>').join('');
 
       el.innerHTML =
         '<header class="topbar"><div class="brand">' + RR.logoSvg() +
@@ -119,7 +91,7 @@
           '<nav class="topnav" id="topnav">' +
             '<button type="button" data-goto="about">О секции</button>' +
             '<button type="button" data-goto="dirs">Направления</button>' +
-            '<button type="button" data-goto="trainings">Тренировки</button>' +
+            '<button type="button" data-goto="trainings">Расписание</button>' +
             '<button type="button" data-goto="coach">Тренер</button>' +
             '<button type="button" data-goto="venue">Зал</button>' +
             '<button type="button" data-goto="contacts">Контакты</button>' +
@@ -146,107 +118,37 @@
         '<nav class="chipnav" id="chipnav">' +
           '<button type="button" class="chip" data-goto="about">О секции</button>' +
           '<button type="button" class="chip" data-goto="dirs">Направления</button>' +
-          '<button type="button" class="chip" data-goto="trainings">Тренировки</button>' +
+          '<button type="button" class="chip" data-goto="trainings">Расписание</button>' +
           '<button type="button" class="chip" data-goto="coach">Тренер</button>' +
           '<button type="button" class="chip" data-goto="venue">Зал</button>' +
           '<button type="button" class="chip" data-goto="contacts">Контакты</button>' +
         '</nav>' +
 
-        '<section class="section" id="about"><div class="sec-head"><h2 class="sec-title">О секции</h2></div>' +
-          '<div class="about-photo"><img src="/assets/about.jpg" alt="Спарринг в ринге" loading="lazy"></div>' +
-          '<div class="about-text">' + aboutParas + '</div>' +
-          '<div class="stat-row">' +
-            '<div class="stat"><b>' + (s.directions || []).length + '</b><span>направлений</span></div>' +
-            '<div class="stat"><b>' + groups.length + '</b><span>групп</span></div>' +
-            '<div class="stat"><b>' + (st.trainingsCount || 0) + '</b><span>тренировок впереди</span></div>' +
-          '</div></section>' +
-
         '<section class="section" id="dirs"><div class="sec-head"><h2 class="sec-title">Направления</h2><p class="sec-sub">Выберите направление — расскажем подробнее и подберём группу.</p></div>' +
           '<div class="dir-grid">' + dirs + '</div></section>' +
 
-        '<section class="section" id="trainings"><div class="sec-head"><h2 class="sec-title">Ближайшие тренировки</h2><p class="sec-sub">Нажмите на тренировку — откроется карточка с деталями и записью. Заявку подтвердит тренер.</p><button type="button" class="btn btn-ghost auto" data-act="open-schedule" style="margin-top:10px">Расписание на неделю</button></div>' +
-          '<div class="tabs" id="tfilter" style="margin-bottom:14px">' + groupChips + '</div>' +
-          '<div id="site-trainings"><div class="skel" style="height:74px;margin-bottom:10px"></div><div class="skel" style="height:74px;margin-bottom:10px"></div></div>' +
-          (s.scheduleNote ? '<div class="card mt16" style="font-size:14px;color:var(--muted)">' + RR.esc(s.scheduleNote) + '</div>' : '') +
-        '</section>' +
-
-        '<section class="section" id="coach"><div class="sec-head"><h2 class="sec-title">Тренер</h2></div>' +
-          '<div class="coach-card"><div class="coach-photo" data-act="open-coach" role="button" tabindex="0" aria-label="Подробнее о тренере"><img src="' + RR.esc(s.coachPhoto || '/assets/trainer.jpg') + '" alt="Роман Рудой — тренер по смешанным единоборствам" loading="lazy" onerror="this.src=\'/assets/train2.jpg\'"></div>' +
-          '<div class="coach-body"><div class="coach-name">' + RR.esc(s.coachName || 'Роман Рудой') + '</div>' +
-          '<div class="coach-role">' + RR.esc(s.coachRole || '') + '</div>' +
-          (s.coachBio ? '<p>' + RR.esc(s.coachBio) + '</p>' : '') +
-          (s.coachExp ? '<div class="coach-exp-chip">' + ICON.clock + '<span>' + RR.esc(s.coachExp) + '</span></div>' : '') +
-          achHtml +
-          '<button type="button" class="btn btn-primary btn-block mt16" data-act="book">Записаться на тренировку</button></div></div>' +
-          '<div class="phil"><div class="ach-title" style="margin-top:0">Философия тренировок</div><div class="phil-grid">' +
-            PHIL.map(p => '<div class="phil-item"><span class="ach-ic">' + ICON[p.ic] + '</span><div><b>' + RR.esc(p.t) + '</b><span>' + RR.esc(p.d) + '</span></div></div>').join('') +
-          '</div></div></section>' +
-
-        '<section class="section" id="venue"><div class="sec-head"><h2 class="sec-title">Место тренировок</h2><p class="sec-sub">Зал центра единоборств Fight-zone.pro, где проходят тренировки Романа Рудого.</p></div>' +
-          '<div class="venue-card"><div class="venue-photos">' +
-            '<img src="/assets/venue_ring.jpg" class="gal-click" data-act="open-gallery" data-idx="10" alt="Зал ударной техники с боксёрским рингом" loading="lazy">' +
-            '<img src="/assets/venue_octagon.jpg" class="gal-click" data-act="open-gallery" data-idx="11" alt="Октагон для ММА" loading="lazy">' +
-          '</div><div class="venue-body">' +
-            '<div class="venue-name">Fight-zone.pro</div>' +
-            '<ul class="venue-facts">' +
-              '<li>' + ICON.pin + '<span><b>Адрес:</b> ' + RR.esc(s.address || 'Санкт-Петербург, Дальневосточный проспект, 30 к3, 2 этаж') + '</span></li>' +
-              '<li>' + ICON.clock + '<span><b>Часы работы клуба:</b> Пн–Сб 08:30–22:00, воскресенье — выходной</span></li>' +
-              '<li>' + ICON.metro + '<span><b>Метро:</b> «Улица Дыбенко» — 1,5 км, две остановки трамвая</span></li>' +
-              '<li>' + ICON.shield + '<span><b>В зале:</b> боксёрский ринг, октагон для ММА, зал борьбы с татами, зона мешков</span></li>' +
-              '<li>' + ICON.check + '<span><b>Экипировка:</b> шлемы, перчатки и защита ног доступны в аренду на ресепшен</span></li>' +
-            '</ul>' +
-            '<p class="muted small" style="margin-top:14px">Направления выше — персональные программы Романа Рудого. В центре Fight-zone.pro также занимаются другими видами единоборств: это программы клуба, а не секции тренера.</p>' +
-            '<a class="btn btn-ghost mt16" href="' + RR.esc(mapHref) + '" target="_blank" rel="noopener">Открыть на Яндекс.Картах</a>' +
-          '</div></div></section>' +
-
-        '<section class="section" id="contacts"><div class="sec-head"><h2 class="sec-title">Контакты</h2></div>' +
-          '<div class="contact-list">' + contactHtml + '</div>' +
-          '<div class="gal-row"><img src="/assets/train2.jpg" class="gal-click" data-act="open-gallery" data-idx="5" alt="Тренировка" loading="lazy"><img src="/assets/train3.jpg" class="gal-click" data-act="open-gallery" data-idx="6" alt="Спарринг" loading="lazy"></div>' +
-        '</section>' +
-
-        '<footer class="foot"><b>' + RR.esc(s.sectionName || 'Смешанные единоборства') + ' · ' + RR.esc(s.coachName || 'Роман Рудой') + '</b><br><span>Запишитесь на первую тренировку — тренер подберёт группу под ваш уровень.</span></footer>';
+        '<footer class="foot"><b>' + RR.esc(s.sectionName || 'Смешанные единоборства') + ' · ' + RR.esc(s.coachName || 'Роман Рудой') + '</b><br><span>Запишитесь на первую тренировку — тренер подберёт группу под ваш уровень.</span>' +
+          (s.address ? '<br><span class="foot-contacts">' + RR.esc(s.address) + (s.phone ? ' · ' + RR.esc(s.phone) : '') + '</span>' : '') +
+        '</footer>';
 
       RR.initFighters(el);
       this.loadTrainings();
-      this.bindScrollSpy(el);
-    },
-
-    bindScrollSpy(el) {
-      const ids = ['about', 'dirs', 'trainings', 'coach', 'contacts'];
-      if (!('IntersectionObserver' in window)) return;
-      const chips = RR.qsa('#chipnav .chip, #topnav button', el);
-      const byId = {};
-      chips.forEach(c => { byId[c.getAttribute('data-goto')] = c; });
-      const io = new IntersectionObserver((entries) => {
-        entries.forEach(en => {
-          if (en.isIntersecting) {
-            chips.forEach(c => c.classList.remove('active'));
-            const ch = byId[en.target.id];
-            if (ch) { ch.classList.add('active'); ch.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); }
-          }
-        });
-      }, { rootMargin: '-30% 0px -55% 0px' });
-      ids.forEach(id => { const t = document.getElementById(id); if (t) io.observe(t); });
     },
 
     async loadTrainings() {
       const box = document.getElementById('site-trainings');
-      if (!box) return;
       try {
         const from = RR.todayStr();
         const to = RR.addDays(from, 14);
-        const q = '/api/trainings?from=' + from + '&to=' + to + (this.filterGroup ? '&groupId=' + encodeURIComponent(this.filterGroup) : '');
-        const data = await RR.Api.get(q);
+        const data = await RR.Api.get('/api/trainings?from=' + from + '&to=' + to);
         this.trainings = data.trainings || [];
         this.renderTrainings();
       } catch (e) {
-        box.innerHTML = '<div class="card muted">Расписание временно недоступно. Попробуйте обновить страницу.</div>';
+        if (box) box.innerHTML = '<div class="card muted">Расписание временно недоступно. Попробуйте обновить страницу.</div>';
       }
     },
-
     renderTrainings() {
       const box = document.getElementById('site-trainings');
-      if (!box) return;
       const hn = document.getElementById('hero-next');
       if (hn) {
         hn.innerHTML = this.trainings.slice(0, 3).map(t =>
@@ -254,6 +156,7 @@
           '<span class="tdate"><span class="tdate-d" style="display:block">' + RR.dayNum(t.date) + '</span><span class="tdate-w" style="display:block">' + RR.weekdayShort(t.date) + '</span></span>' +
           '<span><span class="hn-t">' + RR.esc(t.timeStart) + (t.timeEnd ? '–' + RR.esc(t.timeEnd) : '') + '</span><br><span class="hn-s">' + RR.esc(t.groupName || '') + ' · ' + (t.freePlaces > 0 ? 'мест: ' + t.freePlaces : 'мест нет') + '</span></span></button>').join('');
       }
+      if (!box) return;
       if (!this.trainings.length) {
         box.innerHTML = '<div class="empty">' + RR.fightCard('Бойцы на отдыхе', '') + '<b style="margin-top:14px">Ближайших тренировок пока нет</b>Оставьте заявку — тренер предложит время ближайшей тренировки.<div class="mt16"><button type="button" class="btn btn-primary" data-act="book">Оставить заявку</button></div></div>';
         RR.initFighters(box);
@@ -506,7 +409,7 @@
       const html =
         '<p class="muted small mb12">Шаг 5 из 6 · Возраст нужен, чтобы подобрать группу. Для учеников младше 18 лет потребуется контакт родителя.</p>' +
         '<form class="form" id="bk-f2" novalidate>' +
-          '<div class="field"><label for="bk-birth">Дата рождения</label><input class="inp" id="bk-birth" type="date" value="' + RR.esc(w.birthDate) + '"></div>' +
+          '<div class="field"><label for="bk-age">Возраст ученика, лет</label><input class="inp" id="bk-age" type="number" inputmode="numeric" min="4" max="85" step="1" placeholder="Например, 12" value="' + (RR._ageFrom(w.birthDate) !== null ? RR._ageFrom(w.birthDate) : '') + '"></div>' +
           '<div id="bk-parent" class="hide">' +
             '<div class="card" style="border-color:rgba(229,72,77,.35)">' +
             '<b style="font-size:14px">Контакт родителя или представителя</b>' +
@@ -522,22 +425,22 @@
         content: html,
         footer: '<button type="button" class="btn btn-ghost auto" data-mback2>Назад</button><button type="button" class="btn btn-primary" id="bk-next2">Далее</button>',
         onOpen(entry) {
-          const birth = entry.bodyEl.querySelector('#bk-birth');
+          const ageInp = entry.bodyEl.querySelector('#bk-age');
           const parentBlock = entry.bodyEl.querySelector('#bk-parent');
           const upd = () => {
-            const age = RR._ageFrom(birth.value);
-            parentBlock.classList.toggle('hide', !(age !== null && age < 18));
+            const age = parseInt(ageInp.value, 10);
+            parentBlock.classList.toggle('hide', !(age >= 4 && age < 18));
           };
-          birth.addEventListener('change', upd); birth.addEventListener('input', upd); upd();
+          ageInp.addEventListener('change', upd); ageInp.addEventListener('input', upd); upd();
           const pp = entry.bodyEl.querySelector('#bk-pphone');
           if (pp) pp.addEventListener('input', () => { pp.value = RR.fmtPhoneLive(pp.value); });
           entry.footEl.querySelector('[data-mback2]').addEventListener('click', () => RR.Modal.closeTopUI());
           entry.footEl.querySelector('#bk-next2').addEventListener('click', () => {
             const errEl = entry.bodyEl.querySelector('#bk-e2');
             const fail = (m) => { errEl.textContent = m; errEl.classList.remove('hide'); };
-            if (!birth.value || isNaN(Date.parse(birth.value))) return fail('Укажите дату рождения.');
-            const age = RR._ageFrom(birth.value);
-            if (age !== null && age < 18) {
+            const age = parseInt(entry.bodyEl.querySelector('#bk-age').value, 10);
+            if (!(age >= 4 && age <= 85)) return fail('Укажите возраст ученика — от 4 до 85 лет.');
+            if (age < 18) {
               const pn = entry.bodyEl.querySelector('#bk-pname').value.trim();
               const pp2 = entry.bodyEl.querySelector('#bk-pphone').value.replace(/\D/g, '');
               const pc = entry.bodyEl.querySelector('#bk-pconsent').checked;
@@ -545,7 +448,7 @@
               if (!pc) return fail('Нужно согласие родителя на обработку данных.');
               w.parentName = pn; w.parentPhone = entry.bodyEl.querySelector('#bk-pphone').value.trim();
             } else { w.parentName = ''; w.parentPhone = ''; }
-            w.birthDate = birth.value;
+            w.birthDate = RR._birthFromAge(age);
             RR.Booking.step_experience();
           });
         },
@@ -954,9 +857,88 @@
     });
   };
 
+
+  RR.Site.openAbout = function () {
+    const st = RR.state.site || {};
+    const s = st.settings || {};
+    const paras = (s.aboutText || '').split(/\n\s*\n/).filter(Boolean).map(p => '<p>' + RR.esc(p).replace(/\n/g, '<br>') + '</p>').join('');
+    const stats =
+      '<div class="stat-row">' +
+        '<div class="stat"><b>' + ((s.directions || []).length) + '</b><span>направлений</span></div>' +
+        '<div class="stat"><b>' + ((st.groups || []).length) + '</b><span>групп</span></div>' +
+        '<div class="stat"><b>' + (st.trainingsCount || 0) + '</b><span>тренировок впереди</span></div>' +
+      '</div>';
+    RR.Modal.open({
+      title: 'О секции', tier: 'C', id: 'about',
+      content:
+        '<div class="about-modal-photo"><img src="/assets/about.jpg" alt="Спарринг в ринге" onerror="this.style.display=\'none\'"></div>' +
+        '<div class="about-text">' + (paras || '<p>Секция смешанных единоборств под руководством Романа Рудого: ударная техника, борьба и партер для взрослых и детей.</p>') + '</div>' +
+        stats +
+        '<div class="mt16"><button type="button" class="btn btn-ghost btn-block" id="ab-dirs">Все направления секции</button></div>',
+      footer: '<button type="button" class="btn btn-ghost auto" id="ab-sched">Расписание</button><button type="button" class="btn btn-primary" id="ab-book">Записаться на тренировку</button>',
+      onOpen(entry) {
+        entry.footEl.querySelector('#ab-book').addEventListener('click', () => RR.Booking.open({}));
+        entry.footEl.querySelector('#ab-sched').addEventListener('click', () => RR.Site.openSchedule());
+        const d = entry.bodyEl.querySelector('#ab-dirs');
+        if (d) d.addEventListener('click', () => RR.Site.openDirections());
+      },
+    });
+  };
+
+  RR.Site.openDirections = function () {
+    const s = (RR.state.site && RR.state.site.settings) || {};
+    const list = (s.directions || []).map(d =>
+      '<button type="button" class="dir-row" data-dir-open="' + RR.esc(d.id) + '">' +
+      '<img src="' + RR.esc(d.photo || '/assets/train1.jpg') + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' +
+      '<span class="dr-main"><span class="dr-name">' + RR.esc(d.name) + '</span>' +
+      (d.groupName ? '<span class="dr-group">' + RR.esc(d.groupName) + '</span>' : '') + '</span>' +
+      '<span class="dr-arrow">›</span></button>').join('');
+    RR.Modal.open({
+      title: 'Направления', tier: 'C', id: 'directions',
+      content: '<p class="muted small mb12">Нажмите на направление — расскажем подробнее. Записаться можно в карточке направления.</p>' + (list || '<div class="card muted">Направления скоро появятся.</div>'),
+      footer: '<button type="button" class="btn btn-ghost auto" id="dirs-sched">Расписание</button><button type="button" class="btn btn-primary" id="dirs-book">Записаться на тренировку</button>',
+      onOpen(entry) {
+        entry.footEl.querySelector('#dirs-book').addEventListener('click', () => RR.Booking.open({}));
+        entry.footEl.querySelector('#dirs-sched').addEventListener('click', () => RR.Site.openSchedule());
+      },
+    });
+  };
+
+  RR.Site.openContacts = function () {
+    const s = (RR.state.site && RR.state.site.settings) || {};
+    const rows = [];
+    if (s.address) rows.push({ ic: ICON.pin, t: 'Адрес зала', v: s.address, href: 'https://yandex.ru/maps/?text=' + encodeURIComponent(s.mapQuery || s.address) });
+    if (s.phone) rows.push({ ic: ICON.phone, t: 'Телефон', v: s.phone, href: 'tel:' + s.phone.replace(/[^\d+]/g, '') });
+    if (s.email) rows.push({ ic: ICON.mail, t: 'Почта', v: s.email, href: 'mailto:' + s.email });
+    if (s.tg) rows.push({ ic: ICON.plane, t: 'Telegram', v: s.tg, href: s.tg.startsWith('http') ? s.tg : 'https://t.me/' + s.tg.replace('@', '') });
+    if (s.whatsapp) rows.push({ ic: ICON.chat, t: 'WhatsApp', v: s.whatsapp, href: s.whatsapp.startsWith('http') ? s.whatsapp : 'https://wa.me/' + s.whatsapp.replace(/[^\d]/g, '') });
+    const rowsHtml = rows.length
+      ? rows.map(c => '<a class="contact-row" ' + (c.href ? 'href="' + RR.esc(c.href) + '" target="_blank" rel="noopener"' : '') + '><span class="ci">' + c.ic + '</span><span><b>' + RR.esc(c.t) + '</b><span>' + RR.esc(c.v) + '</span></span></a>').join('')
+      : '<div class="card muted">Контакты скоро появятся. Оставьте заявку на тренировку — тренер свяжется с вами сам.</div>';
+    const mapHref = 'https://yandex.ru/maps/?text=' + encodeURIComponent(s.mapQuery || s.address || 'Санкт-Петербург, Дальневосточный проспект 30 к3');
+    RR.Modal.open({
+      title: 'Контакты и зал', tier: 'B', id: 'contacts',
+      content:
+        '<div class="contact-list">' + rowsHtml + '</div>' +
+        '<div class="card mt16"><b>Зал Fight-zone.pro</b><ul class="venue-facts">' +
+          '<li>' + ICON.clock + '<span><b>Часы работы клуба:</b> Пн–Сб 08:30–22:00, воскресенье — выходной</span></li>' +
+          '<li>' + ICON.metro + '<span><b>Метро:</b> «Улица Дыбенко» — 1,5 км, две остановки трамвая</span></li>' +
+          '<li>' + ICON.shield + '<span><b>В зале:</b> боксёрский ринг, октагон для ММА, зал борьбы с татами, зона мешков</span></li>' +
+          '<li>' + ICON.check + '<span><b>Экипировка:</b> шлемы, перчатки и защита ног доступны в аренду на ресепшен</span></li>' +
+        '</ul></div>',
+      footer: '<button type="button" class="btn btn-ghost auto" id="ct-book">Записаться</button><a class="btn btn-primary" href="' + RR.esc(mapHref) + '" target="_blank" rel="noopener">Открыть на Яндекс.Картах</a>',
+      onOpen(entry) {
+        entry.footEl.querySelector('#ct-book').addEventListener('click', () => RR.Booking.open({}));
+      },
+    });
+  };
+
   if (RR.Route) {
     RR.Route.register('success', () => { const s = RR.Booking._lastSuccess; if (s) RR.Booking._openSuccess(s.booking, s.tr); });
     RR.Route.register('schedule', () => RR.Site.openSchedule());
+    RR.Route.register('about', () => RR.Site.openAbout());
+    RR.Route.register('directions', () => RR.Site.openDirections());
+    RR.Route.register('contacts', () => RR.Site.openContacts());
     RR.Route.register('training', (id) => RR.Site.openTraining(String(id || '').split('/')[1]));
     RR.Route.register('coach', () => RR.Site.openCoach());
     RR.Route.register('gallery', (id) => RR.Site.openGallery(parseInt(String(id || '').split('/')[1] || '0', 10)));
@@ -975,6 +957,14 @@
     if (m < 0 || (m === 0 && r.getDate() < b.getDate())) age--;
     return age;
   };
+  RR._birthFromAge = function (age) {
+    const a = parseInt(age, 10);
+    if (isNaN(a)) return '';
+    const now = new Date();
+    let dd = now.getDate();
+    if (now.getMonth() === 1 && dd === 29) dd = 28;
+    return (now.getFullYear() - a) + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(dd).padStart(2, '0');
+  };
 
   /* global site click delegation (bound once by app boot) */
   RR.Site.bindGlobal = function () {
@@ -982,11 +972,12 @@
       const goto = e.target.closest('[data-goto]');
       if (goto) {
         const id = goto.getAttribute('data-goto');
-        if (id === 'trainings') { RR.Site.openSchedule(); return; }
-        if (id === 'coach') { RR.Site.openCoach(); return; }
-        const t = document.getElementById(id);
-        if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        RR.qsa('#chipnav .chip').forEach(c => c.classList.toggle('active', c === goto));
+        if (id === 'about') RR.Site.openAbout();
+        else if (id === 'dirs') RR.Site.openDirections();
+        else if (id === 'trainings') RR.Site.openSchedule();
+        else if (id === 'coach') RR.Site.openCoach();
+        else if (id === 'venue') RR.Site.openGallery(10);
+        else if (id === 'contacts') RR.Site.openContacts();
         return;
       }
       const dir = e.target.closest('[data-dir-open]');

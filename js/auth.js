@@ -59,11 +59,7 @@
         '<form class="form" id="auth-reg-form" novalidate>' +
           '<div class="field"><label for="ar-name">Имя и фамилия</label><input class="inp" id="ar-name" type="text" autocomplete="name" placeholder="Как обращаться в секции"></div>' +
           '<div class="field"><label for="ar-phone">Телефон</label><input class="inp" id="ar-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 ___ ___-__-__"><div class="hint">Телефон будет логином для входа</div></div>' +
-          '<div class="field"><label for="ar-email">Почта <span style="text-transform:none;letter-spacing:0">(необязательно)</span></label><input class="inp" id="ar-email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.ru"></div>' +
-          '<div class="two">' +
-            '<div class="field"><label for="ar-birth">Дата рождения</label><input class="inp" id="ar-birth" type="date"></div>' +
-            '<div class="field"><label for="ar-exp">Опыт</label><select class="inp" id="ar-exp"><option value="">Выберите…</option><option>Нет опыта</option><option>Занимался раньше</option><option>Есть спортивная подготовка</option></select></div>' +
-          '</div>' +
+          '<div class="field"><label for="ar-age">Возраст, лет</label><input class="inp" id="ar-age" type="number" inputmode="numeric" min="4" max="85" step="1" placeholder="Например, 25"></div>' +
           '<div id="ar-parent" class="hide">' +
             '<div class="card" style="border-color:rgba(229,72,77,.35)">' +
             '<b style="font-size:14px">Родитель или представитель</b>' +
@@ -131,13 +127,13 @@
       }
 
       if (mode === 'register') {
-        const birth = box.querySelector('#ar-birth');
+        const ageInp = box.querySelector('#ar-age');
         const parent = box.querySelector('#ar-parent');
         const upd = () => {
-          const age = RR._ageFrom(birth.value);
-          parent.classList.toggle('hide', !(age !== null && age < 18));
+          const age = parseInt(ageInp.value, 10);
+          parent.classList.toggle('hide', !(age >= 4 && age < 18));
         };
-        birth.addEventListener('change', upd); birth.addEventListener('input', upd);
+        ageInp.addEventListener('change', upd); ageInp.addEventListener('input', upd);
         const phone = box.querySelector('#ar-phone');
         phone.addEventListener('input', () => { phone.value = RR.fmtPhoneLive(phone.value); });
         const pp = box.querySelector('#ar-pphone');
@@ -149,14 +145,14 @@
           const fail = (m) => { errEl.textContent = m; errEl.classList.remove('hide'); };
           const name = box.querySelector('#ar-name').value.trim();
           const ph = box.querySelector('#ar-phone').value.trim();
-          const email = box.querySelector('#ar-email').value.trim();
           const pw = box.querySelector('#ar-pw').value;
           const pw2 = box.querySelector('#ar-pw2').value;
-          const age = RR._ageFrom(birth.value);
+          const age = parseInt(ageInp.value, 10);
+          if (!(age >= 4 && age <= 85)) return fail('Укажите возраст ученика — от 4 до 85 лет.');
           if (!box.querySelector('#ar-agree').checked) return fail('Нужно согласие на обработку данных.');
           if (pw !== pw2) return fail('Пароли не совпадают.');
           let parentName = '', parentPhone = '';
-          if (age !== null && age < 18) {
+          if (age < 18) {
             parentName = box.querySelector('#ar-pname').value.trim();
             parentPhone = box.querySelector('#ar-pphone').value.trim();
             if (parentName.length < 2 || parentPhone.replace(/\D/g, '').length < 10) return fail('Для несовершеннолетних нужны имя и телефон родителя.');
@@ -164,8 +160,8 @@
           btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
           try {
             const res = await RR.Api.post('/api/auth/register', {
-              name, phone: ph, email, password: pw,
-              birthDate: birth.value, experience: box.querySelector('#ar-exp').value,
+              name, phone: ph, password: pw,
+              birthDate: RR._birthFromAge(age),
               parentName, parentPhone,
             });
             await RR.onLoggedIn(res.user);

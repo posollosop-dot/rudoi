@@ -673,3 +673,39 @@ body.cabinet-open::before{background:rgba(14,3,6,.60)}
   .rage-blob,.rage-pulse,.rage-ring,.ember,.rage-click,.hero::after{animation:none!important}
   .rage-ring,.ember,.rage-click{display:none!important}
 }
+
+/* ================= MODAL-FIRST HOME + ANIMATED MODALS ================= */
+.ann-strip{padding:22px 14px 2px}
+.ann-strip-top{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+.ann-strip-badge{font-size:13px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:var(--text);display:flex;align-items:center;gap:9px}
+.ann-strip-badge::before{content:"";width:5px;height:16px;border-radius:3px;background:var(--accent);box-shadow:0 0 10px rgba(255,45,32,.55)}
+.ann-strip-hint{font-size:12px;color:var(--muted2)}
+.ann-strip-row{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 12px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.ann-strip-row::-webkit-scrollbar{display:none}
+.ann-chip{flex:0 0 auto;scroll-snap-align:start;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;display:flex;flex-direction:column;gap:3px;transition:border-color .18s ease,box-shadow .18s ease}
+.ann-chip:hover{border-color:var(--rage-line);box-shadow:0 4px 18px rgba(200,30,43,.18)}
+.ann-chip b{font-size:14px;max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ann-chip .ann-date{color:var(--accent2);font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.dir-row{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px;margin-bottom:10px;transition:border-color .18s ease,box-shadow .18s ease}
+.dir-row:hover{border-color:var(--rage-line);box-shadow:0 4px 18px rgba(200,30,43,.18)}
+.dir-row img{width:64px;height:64px;object-fit:cover;border-radius:11px;flex:none;background:var(--panel3)}
+.dr-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.dr-name{font-weight:800;font-size:15px}
+.dr-group{color:var(--muted);font-size:13px}
+.dr-arrow{font-size:26px;line-height:1;color:var(--accent2);flex:none}
+.about-modal-photo{border-radius:16px;overflow:hidden;margin-bottom:16px;border:1px solid var(--line)}
+.about-modal-photo img{width:100%;height:230px;object-fit:cover}
+.foot-contacts{color:var(--muted2);font-size:12.5px}
+/* animated modal entrances: springy panels + staggered content rise */
+.mpanel{animation:sheetIn .38s cubic-bezier(.22,1.15,.36,1)}
+@keyframes sheetIn{from{transform:translateY(54px) scale(.98);opacity:.35}to{transform:translateY(0) scale(1);opacity:1}}
+@media(min-width:720px){.mpanel{animation:dlgIn .34s cubic-bezier(.22,1.15,.36,1)}}
+@keyframes dlgIn{from{transform:translate(-50%,-45%) scale(.94);opacity:.3}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+.mp-body>*{animation:mpRise .42s cubic-bezier(.22,.9,.32,1) both}
+.mp-body>*:nth-child(2){animation-delay:.05s}
+.mp-body>*:nth-child(3){animation-delay:.10s}
+.mp-body>*:nth-child(4){animation-delay:.15s}
+.mp-body>*:nth-child(5){animation-delay:.20s}
+.mp-body>*:nth-child(6){animation-delay:.25s}
+@keyframes mpRise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.mp-body>*{animation:none!important}}
